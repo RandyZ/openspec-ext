@@ -584,6 +584,14 @@ export const Dashboard: React.FC = () => {
     ));
   };
 
+  const handleLaunchOpenspecRouter = () => {
+    handleLaunchWorkflow(
+      'openspec',
+      '',
+      undefined,
+    );
+  };
+
   const copyCommandTarget = resolveWorkflowCommandTargetForUi(
     workflowLaunchConfig ?? getCopyOnlyFallbackLaunchConfig(),
     { isCursorHost: workflowLaunchIsCursorHost },
@@ -620,7 +628,7 @@ export const Dashboard: React.FC = () => {
   };
 
   const handleOpenPriorityChange = (change: ChangeInfo, groupKey: string) => {
-    routeDashboardPriorityAction(change, groupKey as DashboardPriorityGroupKey, {
+    routeDashboardPriorityAction(change, groupKey as DashboardPriorityGroupKey, state.data?.scope, {
       onOpenChange: handleOpenChange,
       onLaunchWorkflow: handleLaunchWorkflow,
     });
@@ -669,7 +677,7 @@ export const Dashboard: React.FC = () => {
   // clear that local root content does not leak into a store root, and vice versa.
   const selectedRootLabel = data?.scope ? formatOpenSpecRootLabel(data.scope) : undefined;
   const prioritySourceChanges = projectSidebar ? projectChanges : data?.changes ?? [];
-  const priorities = getDashboardPriorityChanges(prioritySourceChanges, workflowReceipts);
+  const priorities = getDashboardPriorityChanges(prioritySourceChanges, workflowReceipts, state.data?.scope);
   const priorityGroups = [
     { key: 'needs-attention', label: t('dashboard.priorityReasonNeedsAttention'), changes: priorities.needsAttention },
     { key: 'ready-to-verify', label: t('dashboard.priorityReasonReadyToVerify'), changes: priorities.readyToVerify },
@@ -767,6 +775,7 @@ export const Dashboard: React.FC = () => {
                   completedTasks: change.completedTasks,
                   totalTasks: change.totalTasks,
                   isArchived: change.lifecycleStatus === 'archived',
+                  workflowProfile: state.data?.scope?.workflowProfile,
                 }).recommended
                 : null;
               const bindingKey = resolveChangeBindingKey(change, projectBinding);
@@ -944,6 +953,8 @@ export const Dashboard: React.FC = () => {
                       scanHierarchy
                       onRefresh={handleRefresh}
                       healthyActiveEmpty={healthyActiveEmpty}
+                      scope={projectSidebar.binding ? { workflowProfile: state.data?.scope?.workflowProfile } : undefined}
+                      onLaunchOpenspec={handleLaunchOpenspecRouter}
                     />
                   </div>
                 ) : (
@@ -1105,6 +1116,8 @@ export const Dashboard: React.FC = () => {
                   onViewStateChange={persistChangesViewState}
                   allowPageClamp={allowPageClamp}
                   healthyActiveEmpty={healthyActiveEmpty}
+                  scope={data.scope}
+                  onLaunchOpenspec={handleLaunchOpenspecRouter}
                 />
                 <SpecsSection
                   specs={data.specs}

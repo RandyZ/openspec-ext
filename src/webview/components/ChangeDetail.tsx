@@ -58,6 +58,7 @@ import {
   shouldShowActiveTabLoadingForArtifactFetch,
 } from '../utils/changeDetailTasksFetch';
 import type { WorkflowActionReceipt } from '../../shared/changeWorkflow';
+import type { OpenSpecWorkflowProfile } from '../../shared/workflowActionPolicy';
 import { isChangeTaskProgressPatch } from '../../shared/changeTaskProgressPatch';
 import { changeTaskProgressPatchAppliesToPanel } from '../../shared/changeTaskProgressScope';
 
@@ -75,6 +76,7 @@ export interface ChangeDetailProps {
   scopeSource?: string;
   /** Scope id this panel was opened under; binds reads/writes to a store root. */
   scopeId?: string;
+  workflowProfile?: OpenSpecWorkflowProfile;
   /** Host-provided executor presentation (from setContext); avoids missing pre-mount postMessage. */
   initialExecutorPresentation?: ExecutorLaunchPresentation | null;
 }
@@ -156,6 +158,7 @@ export const ChangeDetail: React.FC<ChangeDetailProps> = ({
   planningRoot,
   scopeSource,
   scopeId,
+  workflowProfile,
   initialExecutorPresentation = null,
 }) => {
   const { postMessage, onMessage } = useVscode();
@@ -274,9 +277,10 @@ export const ChangeDetail: React.FC<ChangeDetailProps> = ({
         totalTasks,
         isArchived,
         hasDeltaSpecs: deltaSpecIds.length > 0,
+        ...(workflowProfile ? { workflowProfile } : {}),
       })
       : undefined,
-    [workflowSnapshot, completedTasks, totalTasks, isArchived, deltaSpecIds.length]
+    [workflowSnapshot, completedTasks, totalTasks, isArchived, deltaSpecIds.length, workflowProfile]
   );
   const resolverAllowsArchiveNow = Boolean(
     resolvedWorkflowActions?.highImpact.some(

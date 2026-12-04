@@ -7,6 +7,7 @@ import type {
 } from '../services/agentExecutor.types';
 import { logger } from '../utils/logger';
 import { t } from '../../i18n';
+import { buildWorkflowCommand } from '../../shared/workflowCommand';
 
 const ADAPTER_ID = 'opencode';
 const DISPLAY_NAME = 'OpenCode';
@@ -24,13 +25,6 @@ function checkOpencodeCli(): Promise<boolean> {
   });
 }
 
-/**
- * OpenCode uses hyphen command format: /opsx-apply instead of /opsx:apply
- */
-function toHyphenFormat(command: string): string {
-  return command.replace(/\/opsx:/g, '/opsx-');
-}
-
 export const opencodeAdapter: IAgentExecutorAdapter = {
   id: ADAPTER_ID,
   displayName: DISPLAY_NAME,
@@ -40,8 +34,11 @@ export const opencodeAdapter: IAgentExecutorAdapter = {
   },
 
   async executeTask(request: TaskExecuteRequest): Promise<TaskExecuteResult> {
-    const rawPrompt = request.promptOverride ?? `/opsx:apply ${request.changeName}`;
-    const prompt = toHyphenFormat(rawPrompt);
+    const prompt = request.promptOverride ?? buildWorkflowCommand({
+      action: 'apply',
+      changeName: request.changeName,
+      target: 'opencode',
+    });
     if (!_outputChannel) {
       _outputChannel = vscode.window.createOutputChannel(OUTPUT_CHANNEL_NAME);
     }
@@ -89,8 +86,11 @@ export const opencodeAdapter: IAgentExecutorAdapter = {
   },
 
   async fillChat(request: TaskExecuteRequest): Promise<TaskExecuteResult> {
-    const rawPrompt = request.promptOverride ?? `/opsx:apply ${request.changeName}`;
-    const prompt = toHyphenFormat(rawPrompt);
+    const prompt = request.promptOverride ?? buildWorkflowCommand({
+      action: 'apply',
+      changeName: request.changeName,
+      target: 'opencode',
+    });
     await vscode.env.clipboard.writeText(prompt);
     vscode.window.showInformationMessage(t('clipboard.copiedChat'));
     return { success: true, adapterId: ADAPTER_ID, message: 'Copied to clipboard' };

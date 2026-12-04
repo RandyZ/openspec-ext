@@ -82,6 +82,17 @@ function createDeferred<T>() {
   return { promise, resolve, reject };
 }
 
+const workflowLaunchReadinessFields = {
+  getWorkflowReadiness: vi.fn().mockResolvedValue({
+    planningRootKnown: true,
+    workflowProfile: 'custom',
+    skillsScope: 'unknown',
+    cliVersion: '2.3.0',
+    cliVersionSupported: true,
+  }),
+  getLifecyclePreviewForAction: vi.fn().mockResolvedValue({ hooks: [] }),
+};
+
 describe('handleWebviewMessage toggleTask', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -113,6 +124,7 @@ describe('handleWebviewMessage toggleTask', () => {
     };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       resolveScope: vi.fn().mockReturnValue(selectedScope),
       readSpec: vi.fn().mockResolvedValue('# bound spec'),
     };
@@ -154,6 +166,7 @@ describe('handleWebviewMessage toggleTask', () => {
     };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       resolveScope: vi.fn().mockReturnValue(selectedLegacyStore),
       executeTaskRequest: vi.fn().mockResolvedValue({ success: true }),
       setTaskExecutionState: vi.fn().mockResolvedValue(undefined),
@@ -196,6 +209,7 @@ describe('handleWebviewMessage toggleTask', () => {
     };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       resolveScope: vi.fn().mockReturnValue(selectedLegacyStore),
       executeTaskRequest: vi.fn().mockResolvedValue({ success: true }),
       setTaskExecutionState: vi.fn().mockResolvedValue(undefined),
@@ -222,6 +236,7 @@ describe('handleWebviewMessage toggleTask', () => {
       getDashboardData: vi.fn().mockResolvedValue(data),
       readArtifact: vi.fn().mockResolvedValue('- [x] Task'),
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
     };
     const webview = {
       postMessage: vi.fn(),
@@ -241,6 +256,7 @@ describe('handleWebviewMessage toggleTask', () => {
   it('copies a clipboard command for launchWorkflowAction by default', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
     };
     const webview = {
       postMessage: vi.fn(),
@@ -263,6 +279,7 @@ describe('handleWebviewMessage toggleTask', () => {
   it('copies an archive workflow command for launchWorkflowAction by default', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
     };
     const webview = {
       postMessage: vi.fn(),
@@ -285,6 +302,7 @@ describe('handleWebviewMessage toggleTask', () => {
   it('rejects a workflow action whose request binding is stale', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       getChangeWorkflowSnapshot: vi.fn().mockResolvedValue({ bindingKey: 'root-current' }),
     };
     const webview = { postMessage: vi.fn() };
@@ -326,6 +344,7 @@ describe('handleWebviewMessage toggleTask', () => {
     });
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       getChangeWorkflowSnapshot: vi.fn().mockResolvedValue({ bindingKey: 'root-current' }),
     };
     const webview = { postMessage: vi.fn() };
@@ -354,6 +373,7 @@ describe('handleWebviewMessage toggleTask', () => {
   it('reports clipboard delivery as copied rather than completed', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       getChangeWorkflowSnapshot: vi.fn().mockResolvedValue({ bindingKey: 'root-current' }),
     };
     const webview = { postMessage: vi.fn() };
@@ -384,6 +404,7 @@ describe('handleWebviewMessage toggleTask', () => {
     const calculatedAt = 1_720_000_000_000;
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       getCacheStats: vi.fn().mockResolvedValue({
         rootPath: '/tmp/openspec-cache',
         totalBytes: 12 * 1024,
@@ -419,6 +440,7 @@ describe('handleWebviewMessage toggleTask', () => {
   it('copies the cache path for cacheAction copyPath and posts a success result', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       getCacheRootPath: vi.fn().mockReturnValue('/tmp/openspec-cache'),
     };
     const webview = {
@@ -444,6 +466,7 @@ describe('handleWebviewMessage toggleTask', () => {
     const dashboardData = { changes: [], specs: [], lastRefresh: 2 };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       getCacheRootPath: vi.fn().mockReturnValue('/tmp/openspec-cache'),
       clearCache: vi.fn().mockResolvedValue(undefined),
       refresh: vi.fn().mockResolvedValue(dashboardData),
@@ -499,6 +522,7 @@ describe('handleWebviewMessage toggleTask', () => {
     vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce(undefined as any);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       getCacheRootPath: vi.fn().mockReturnValue('/tmp/openspec-cache'),
       clearCache: vi.fn().mockResolvedValue(undefined),
       refresh: vi.fn(),
@@ -527,6 +551,7 @@ describe('handleWebviewMessage toggleTask', () => {
   it('posts an error message when manual refresh fails', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       refresh: vi.fn().mockRejectedValue(new Error('refresh failed')),
     };
     const webview = {
@@ -563,6 +588,7 @@ describe('handleWebviewMessage toggleTask', () => {
     } as any);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
     };
     const webview = {
       postMessage: vi.fn(),
@@ -600,6 +626,7 @@ describe('handleWebviewMessage toggleTask', () => {
     } as any);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
     };
     const webview = {
       postMessage: vi.fn(),
@@ -634,6 +661,7 @@ describe('handleWebviewMessage toggleTask', () => {
     } as any);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
     };
     const webview = {
       postMessage: vi.fn(),
@@ -661,6 +689,7 @@ describe('handleWebviewMessage toggleTask', () => {
     };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
     };
     const webview = {
       postMessage: vi.fn(),
@@ -698,6 +727,7 @@ describe('handleWebviewMessage toggleTask', () => {
     };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
     };
     const webview = {
       postMessage: vi.fn(),
@@ -744,6 +774,7 @@ describe('handleWebviewMessage toggleTask', () => {
     };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
     };
     const webview = {
       postMessage: vi.fn(),
@@ -779,6 +810,7 @@ describe('handleWebviewMessage toggleTask', () => {
     };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
     };
     const webview = {
       postMessage: vi.fn(),
@@ -811,6 +843,7 @@ describe('handleWebviewMessage toggleTask', () => {
   it('returns empty interactive workflow state when manager is unavailable', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
     };
     const webview = {
       postMessage: vi.fn(),
@@ -836,6 +869,7 @@ describe('handleWebviewMessage toggleTask', () => {
   it('runs interactive archive without requiring the terminal manager', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
     };
     const webview = {
       postMessage: vi.fn(),
@@ -870,6 +904,7 @@ describe('handleWebviewMessage toggleTask', () => {
     const archiveChange = vi.fn();
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       archiveChange,
       getDashboardData: vi.fn(),
     };
@@ -901,6 +936,7 @@ describe('handleWebviewMessage toggleTask', () => {
     const archiveChange = vi.fn().mockResolvedValue(dashboardData);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       archiveChange,
       getDashboardData: vi.fn(),
     };
@@ -931,6 +967,7 @@ describe('handleWebviewMessage toggleTask', () => {
     const archiveChange = vi.fn().mockReturnValue(archiveDeferred.promise);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       archiveChange,
     };
     const webview = { postMessage: vi.fn() };
@@ -974,6 +1011,7 @@ describe('handleWebviewMessage toggleTask', () => {
     const archiveChange = vi.fn().mockResolvedValue(dashboardData);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       archiveChange,
     };
     const webview = { postMessage: vi.fn() };
@@ -1003,6 +1041,7 @@ describe('handleWebviewMessage toggleTask', () => {
       .mockResolvedValueOnce(dashboardData);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       archiveChange,
     };
     const webview = { postMessage: vi.fn() };
@@ -1035,6 +1074,7 @@ describe('handleWebviewMessage toggleTask', () => {
     ));
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       resolveScope: vi.fn((scopeId?: string) => scopeId === scopeA.id ? scopeA : scopeB),
       archiveChange,
     };
@@ -1102,6 +1142,7 @@ describe('handleWebviewMessage toggleTask', () => {
     const archiveChange = vi.fn().mockResolvedValue(storeDashboardData);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       resolveScope: vi.fn((scopeId?: string) => (scopeId === storeScope.id ? storeScope : undefined)),
       archiveChange,
       getDashboardData: vi.fn().mockResolvedValue(projectDashboardData),
@@ -1130,6 +1171,7 @@ describe('handleWebviewMessage toggleTask', () => {
     const archiveChange = vi.fn();
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       archiveChange,
       getDashboardData: vi.fn(),
     };
@@ -1155,6 +1197,7 @@ describe('handleWebviewMessage toggleTask', () => {
     const archiveChange = vi.fn().mockRejectedValue(new Error('archive failed'));
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       archiveChange,
       getDashboardData: vi.fn(),
     };
@@ -1187,6 +1230,7 @@ describe('handleWebviewMessage toggleTask', () => {
     };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       resolveScope: vi.fn().mockReturnValue(storeScope),
     };
     const webview = { postMessage: vi.fn() };
@@ -1233,6 +1277,7 @@ describe('handleWebviewMessage toggleTask', () => {
   it('rejects an active output that is not a member of the bound snapshot', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       resolveScope: vi.fn().mockReturnValue({
         id: 'local:workspace',
         rootPath: '/workspace',
@@ -1394,6 +1439,7 @@ describe('handleWebviewMessage toggleTask', () => {
     };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       resolveScope: vi.fn().mockReturnValue(storeScope),
       getSpecRequirements: vi.fn().mockResolvedValue(['REQ-1', 'REQ-2']),
     };
@@ -1424,6 +1470,7 @@ describe('handleWebviewMessage toggleTask', () => {
     };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       resolveScope: vi.fn().mockReturnValue(storeScope),
       readSpec: vi.fn().mockResolvedValue('# auth spec'),
     };
@@ -1486,6 +1533,7 @@ describe('handleWebviewMessage toggleTask', () => {
     const dataManager = {
       scopeById: new Map([['store:team-plans', storeScope]]),
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       resolveScope(scopeId?: string) {
         return this.scopeById.get(scopeId ?? '');
       },
@@ -1505,6 +1553,7 @@ describe('handleWebviewMessage toggleTask', () => {
   it('getSpecRequirements without scopeId falls back to the selected/local scope', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       resolveScope: vi.fn().mockReturnValue(undefined),
       getSpecRequirements: vi.fn().mockResolvedValue([]),
     };
@@ -1527,6 +1576,7 @@ describe('handleWebviewMessage toggleTask', () => {
     ] as any);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       registerStore: vi.fn().mockResolvedValue(data),
       getDashboardData: vi.fn(),
     };
@@ -1549,6 +1599,7 @@ describe('handleWebviewMessage toggleTask', () => {
     vi.mocked(vscode.window.showOpenDialog).mockResolvedValueOnce([{ fsPath: '/stores' }] as any);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       setupStore: vi.fn().mockResolvedValue(data),
       getDashboardData: vi.fn(),
     };
@@ -1580,6 +1631,7 @@ describe('handleWebviewMessage toggleTask', () => {
     };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       selectScope: vi.fn(),
       refresh: vi.fn().mockResolvedValue(selectedData),
       getDashboardData: vi.fn().mockResolvedValue(staleData),
@@ -1613,6 +1665,7 @@ describe('handleWebviewMessage toggleTask', () => {
     const selectedScope = { id: 'store:team-plans', label: 'team-plans', rootPath: '/stores/team-plans' };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       selectScope: vi.fn(),
       resolveScope: vi.fn().mockReturnValue(selectedScope),
       getCachedDashboardData: vi.fn().mockResolvedValue({
@@ -1651,6 +1704,7 @@ describe('handleWebviewMessage toggleTask', () => {
     vi.mocked(vscode.window.showOpenDialog).mockResolvedValueOnce(undefined as any);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       registerStore: vi.fn(),
       getDashboardData: vi.fn().mockResolvedValue(data),
     };
@@ -1672,6 +1726,7 @@ describe('handleWebviewMessage toggleTask', () => {
     vi.mocked(vscode.window.showInputBox).mockResolvedValueOnce(undefined as any);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       setupStore: vi.fn(),
       getDashboardData: vi.fn().mockResolvedValue(data),
     };
@@ -1694,6 +1749,7 @@ describe('handleWebviewMessage toggleTask', () => {
     vi.mocked(vscode.window.showOpenDialog).mockResolvedValueOnce(undefined as any);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       setupStore: vi.fn(),
       getDashboardData: vi.fn().mockResolvedValue(data),
     };
@@ -1716,6 +1772,7 @@ describe('handleWebviewMessage toggleTask', () => {
     ] as any);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       registerStore: vi.fn().mockRejectedValue(new Error('register failed')),
       getDashboardData: vi.fn(),
     };
@@ -1740,6 +1797,7 @@ describe('handleWebviewMessage toggleTask', () => {
     ] as any);
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       setupStore: vi.fn().mockRejectedValue(new Error('setup failed')),
       getDashboardData: vi.fn(),
     };
@@ -1767,6 +1825,7 @@ describe('handleWebviewMessage toggleTask', () => {
     };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       resolveScope: vi.fn().mockReturnValue(storeScope),
       listArchivedChanges: vi.fn().mockResolvedValue([
         {
@@ -1809,6 +1868,7 @@ describe('handleWebviewMessage toggleTask', () => {
     };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       resolveScope: vi.fn().mockReturnValue(storeScope),
       listArchivedChanges: vi.fn().mockRejectedValue(new Error('store archive unavailable')),
     };
@@ -1830,6 +1890,7 @@ describe('handleWebviewMessage toggleTask', () => {
   it('openWorkset launches the workset without selecting a scope or refreshing dashboard data', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       openWorkset: vi.fn().mockResolvedValue(undefined),
       selectScope: vi.fn(),
       refresh: vi.fn(),
@@ -1851,6 +1912,7 @@ describe('handleWebviewMessage toggleTask', () => {
   it('openWorkset forwards a one-time opener tool as an explicit, trimmed override', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       openWorkset: vi.fn().mockResolvedValue(undefined),
       selectScope: vi.fn(),
       refresh: vi.fn(),
@@ -1873,6 +1935,7 @@ describe('handleWebviewMessage toggleTask', () => {
   it('reports whole-Workset open failures as recoverable webview errors', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       openWorkset: vi.fn().mockRejectedValue(new Error('No tool is available')),
     };
     const webview = { postMessage: vi.fn() };
@@ -1894,6 +1957,7 @@ describe('handleWebviewMessage Project Dashboard boundary', () => {
   it('does not turn the dedicated Project Dashboard request into legacy list data', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       getDashboardData: vi.fn(),
     };
     const webview = { postMessage: vi.fn() };
@@ -1926,6 +1990,7 @@ describe('handleWebviewMessage removeWorkset message contract', () => {
     // the "Unknown message type" branch.
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       removeWorkset: vi.fn().mockResolvedValue({ changes: [], specs: [], lastRefresh: 1 }),
       refresh: vi.fn().mockResolvedValue({ changes: [], specs: [], lastRefresh: 1 }),
     };
@@ -1954,6 +2019,7 @@ describe('handleWebviewMessage removeWorkset confirmation flow', () => {
   it('asks for modal confirmation naming the workset before removing it', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       removeWorkset: vi.fn().mockResolvedValue({ changes: [], specs: [], lastRefresh: 1 }),
     };
     const webview = { postMessage: vi.fn() };
@@ -1979,6 +2045,7 @@ describe('handleWebviewMessage removeWorkset confirmation flow', () => {
   it('the confirmation message states member folders/repos/stores are not deleted (non-destructive copy)', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       removeWorkset: vi.fn().mockResolvedValue({ changes: [], specs: [], lastRefresh: 1 }),
     };
     const webview = { postMessage: vi.fn() };
@@ -2003,6 +2070,7 @@ describe('handleWebviewMessage removeWorkset confirmation flow', () => {
     const refreshedData = { changes: [], specs: [], lastRefresh: 5, worksets: [] };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       removeWorkset: vi.fn().mockResolvedValue(refreshedData),
     };
     const webview = { postMessage: vi.fn() };
@@ -2028,6 +2096,7 @@ describe('handleWebviewMessage removeWorkset confirmation flow', () => {
   it('on cancel, does NOT call removeWorkset and does NOT post dashboard data', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       removeWorkset: vi.fn(),
     };
     const webview = { postMessage: vi.fn() };
@@ -2048,6 +2117,7 @@ describe('handleWebviewMessage removeWorkset confirmation flow', () => {
   it('on error, shows an error message and does NOT post dashboard data', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       removeWorkset: vi.fn().mockRejectedValue(new Error('boom')),
     };
     const webview = { postMessage: vi.fn() };
@@ -2075,6 +2145,7 @@ describe('handleWebviewMessage removeWorkset confirmation flow', () => {
   it('uses the exact non-destructive confirmation title and message copy', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       removeWorkset: vi.fn().mockResolvedValue({ changes: [], specs: [], lastRefresh: 1 }),
     };
     const webview = { postMessage: vi.fn() };
@@ -2101,6 +2172,7 @@ describe('handleWebviewMessage removeWorkset confirmation flow', () => {
     const refreshedData = { changes: [], specs: [], lastRefresh: 9, worksets: [] };
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       removeWorkset: vi.fn().mockResolvedValue(refreshedData),
     };
     const webview = { postMessage: vi.fn() };
@@ -2127,6 +2199,7 @@ describe('handleWebviewMessage removeWorkset confirmation flow', () => {
   it('on cancel, shows no informational or error messages', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
       removeWorkset: vi.fn(),
     };
     const webview = { postMessage: vi.fn() };

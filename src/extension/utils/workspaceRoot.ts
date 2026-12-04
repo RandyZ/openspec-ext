@@ -25,10 +25,8 @@ export async function getOpenSpecWorkspaceRoot(): Promise<string | null> {
     }
   }
 
-  // Fallback: use first folder (same as before; avoids breaking single-folder)
-  const fallback = folders[0].uri.fsPath;
-  logger.info(`OpenSpec workspace root (fallback): ${fallback}`);
-  return fallback;
+  logger.info('No openspec/config.yaml found in workspace folders; planning root unknown');
+  return null;
 }
 
 export interface OpenSpecProjectRoot {

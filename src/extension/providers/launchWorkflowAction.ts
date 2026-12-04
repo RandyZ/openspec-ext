@@ -11,6 +11,7 @@ import {
   notifyWorkflowLaunchFailure,
 } from '../services/workflowAgentLaunch';
 import { isPathInWorkspaceFolders } from '../utils/workspaceFolders';
+import { assertWorkflowLaunchAllowed } from '../services/workflowLaunchGuards';
 import { broadcastWorkflowActionReceipt } from '../services/workflowWebviewRegistry';
 import type { OpenSpecScope } from '../services/openspecScope';
 import {
@@ -283,6 +284,39 @@ export async function processLaunchWorkflowAction(
     }
 
     logWorkflowTiming('validated', `bindingKey=${receiptBindingKeyForPost}`);
+
+    const readiness = await dataManager.getWorkflowReadiness(scope);
+    const lifecycle = await dataManager.getLifecyclePreviewForAction(action, scope);
+    const launchGuard = await assertWorkflowLaunchAllowed({
+      action,
+      cliVersion: readiness.cliVersion,
+      workflowProfile: readiness.workflowProfile,
+      planningRootKnown: readiness.planningRootKnown,
+      scopeRootInWorkspace: isPathInWorkspaceFolders(scopeRootPath),
+      lifecyclePreview: lifecycle.hooks,
+      lifecycleError: lifecycle.lifecycleError,
+    });
+    if (!launchGuard.ok) {
+      if (correlated) {
+        postLaunchValidationFailure(
+          webview,
+          {
+            requestId,
+            changeName,
+            bindingKey: receiptBindingKeyForPost,
+            action,
+            target: 'unknown',
+            status: 'failed',
+            message: launchGuard.userMessage,
+          },
+          launchGuard.logMessage,
+          launchGuard.userMessage,
+        );
+      } else {
+        void vscode.window.showWarningMessage(launchGuard.userMessage);
+      }
+      return;
+    }
 
     const launchConfig = getWorkflowLaunchConfig();
     const launchConfigView = toWorkflowLaunchConfigView(launchConfig);

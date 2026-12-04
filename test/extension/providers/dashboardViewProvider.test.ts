@@ -721,6 +721,14 @@ describe('DashboardViewProvider', () => {
     return {
       onRefresh: vi.fn(() => ({ dispose: vi.fn() })),
       getCliDiagnostic: vi.fn().mockReturnValue(null),
+      getWorkflowReadiness: vi.fn().mockResolvedValue({
+        planningRootKnown: true,
+        workflowProfile: 'custom',
+        skillsScope: 'unknown',
+        cliVersion: '2.3.0',
+        cliVersionSupported: true,
+      }),
+      getLifecyclePreviewForAction: vi.fn().mockResolvedValue({ hooks: [] }),
       // Runtime default: the resolved CLI supports Worksets. Tests exercising
       // the unavailable-capability paths override this with worksets: false.
       getCapabilities: vi.fn().mockReturnValue({
@@ -1018,6 +1026,7 @@ describe('DashboardViewProvider', () => {
     await vi.runAllTimersAsync();
     const handler = vi.mocked(webview.onDidReceiveMessage).mock.calls[0]?.[0];
 
+    vi.mocked(vscode.window.showInputBox).mockResolvedValue('project-change');
     await handler?.({ type: 'requestNewChange', scopeId: selectedStoreScope.id });
     await handler?.({
       type: 'launchWorkflowAction',
@@ -1027,13 +1036,12 @@ describe('DashboardViewProvider', () => {
     });
 
     expect(resolveScope).not.toHaveBeenCalled();
-    expect(createChange).toHaveBeenCalledWith(
-      'project-change',
-      expect.objectContaining({ rootPath: fixture.binding.rootPath }),
-    );
-    expect(createChange.mock.calls[0][1]).not.toEqual(
-      expect.objectContaining({ rootPath: selectedStoreScope.rootPath }),
-    );
+    expect(createChange).not.toHaveBeenCalled();
+    expect(launchWorkflowAgentCommand).toHaveBeenCalledWith({
+      action: 'propose',
+      changeName: 'project-change',
+      workspaceRoot: fixture.binding.rootPath,
+    });
     expect(launchWorkflowAgentCommand).toHaveBeenCalledWith({
       action: 'apply',
       changeName: 'project-change',

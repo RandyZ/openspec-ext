@@ -6,6 +6,10 @@ import { getAvailableAdapters, getCurrentAdapter } from '../adapters';
 import { t } from '../../i18n';
 import { confirmDirectArchive } from './archiveConfirm';
 import { formatBytes } from '../utils/formatBytes';
+import { launchWorkflowAgentCommand } from '../services/workflowAgentLaunch';
+import { assertWorkflowLaunchAllowed } from '../services/workflowLaunchGuards';
+import { isPathInWorkspaceFolders } from '../utils/workspaceFolders';
+import { buildWorkflowCommand } from '../../shared/workflowCommand';
 
 export class CommandManager {
   constructor(
@@ -216,20 +220,35 @@ export class CommandManager {
         return;
       }
 
-      logger.info(`Creating change: ${name}`);
+      logger.info(`Launching Propose workflow for change: ${name}`);
 
-      await vscode.window.withProgress(
-        {
-          location: vscode.ProgressLocation.Notification,
-          title: t('command.creating', { name }),
-          cancellable: false,
-        },
-        async () => {
-          await this.dataManager.createChange(name);
-        }
-      );
+      const rootPath = this.dataManager.getWorkspaceRoot();
+      const readiness = await this.dataManager.getWorkflowReadiness();
+      const lifecycle = await this.dataManager.getLifecyclePreviewForAction('propose');
+      const guard = await assertWorkflowLaunchAllowed({
+        action: 'propose',
+        cliVersion: readiness.cliVersion,
+        workflowProfile: readiness.workflowProfile,
+        planningRootKnown: readiness.planningRootKnown,
+        scopeRootInWorkspace: isPathInWorkspaceFolders(rootPath),
+        lifecyclePreview: lifecycle.hooks,
+        lifecycleError: lifecycle.lifecycleError,
+      });
+      if (!guard.ok) {
+        void vscode.window.showWarningMessage(guard.userMessage);
+        return;
+      }
 
-      vscode.window.showInformationMessage(t('command.created', { name }));
+      const launchResult = await launchWorkflowAgentCommand({
+        action: 'propose',
+        changeName: name,
+        workspaceRoot: rootPath,
+      });
+      if (launchResult.success) {
+        vscode.window.showInformationMessage(t('workflow.proposeLaunched', { name }));
+      } else if (launchResult.message) {
+        void vscode.window.showWarningMessage(launchResult.message);
+      }
     } catch (error) {
       logger.error('Failed to create change', error as Error);
       vscode.window.showErrorMessage(t('command.createFailed'));
@@ -347,7 +366,11 @@ export class CommandManager {
   }
 
   private buildContinuePrompt(changeName: string | undefined, _artifactType: string | undefined): string {
-    return changeName ? `/opsx:continue ${changeName}` : '/opsx:continue';
+    return buildWorkflowCommand({
+      action: 'continue',
+      changeName,
+      target: 'clipboard',
+    });
   }
 
   /**

@@ -262,10 +262,27 @@ export interface ChangeMetadata {
   [key: string]: unknown;
 }
 
+export interface ValidationIssue {
+  level: string;
+  path: string;
+  message: string;
+}
+
+export interface ValidationReportItem {
+  id: string;
+  type: string;
+  valid: boolean;
+  issues: ValidationIssue[];
+}
+
 export interface ValidationResult {
   valid: boolean;
   errors: string[];
   warnings: string[];
+  items?: ValidationReportItem[];
+  summary?: unknown;
+  version?: string;
+  root?: unknown;
 }
 
 export class OpenSpecCliError extends Error {

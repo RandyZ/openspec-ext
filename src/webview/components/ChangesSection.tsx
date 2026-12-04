@@ -21,7 +21,7 @@ import type { WorkflowAction } from '../../shared/workflowCommand';
 import type { WorkflowLaunchConfigView } from '../utils/workflowLaunchLabels';
 import type { WorkflowActionReceipt } from '../../shared/changeWorkflow';
 import { resolveChangeBindingKey } from '../utils/changeBindingKey';
-import type { OpenSpecRootBinding } from '../types/messages';
+import type { OpenSpecRootBinding, OpenSpecScopeView } from '../types/messages';
 import { ChangeScanRow } from './ChangeScanRow';
 import { DashboardRecommendedCard } from './DashboardRecommendedCard';
 import {
@@ -63,6 +63,8 @@ interface ChangesSectionProps {
   onRefresh?: () => void;
   /** E3: CLI healthy and zero active changes — honest title + hint (not init/CLI failure). */
   healthyActiveEmpty?: boolean;
+  scope?: Pick<OpenSpecScopeView, 'workflowProfile'>;
+  onLaunchOpenspec?: () => void;
 }
 
 function resolveEmptyMessage(
@@ -144,6 +146,8 @@ export const ChangesSection: React.FC<ChangesSectionProps> = ({
   scanHierarchy = false,
   onRefresh,
   healthyActiveEmpty = false,
+  scope,
+  onLaunchOpenspec,
 }) => {
   const [internalState, dispatch] = useReducer(
     changesViewReducer,
@@ -196,7 +200,7 @@ export const ChangesSection: React.FC<ChangesSectionProps> = ({
   const isNarrowOnly = layout === 'narrow';
 
   const scanFocus: ScanHierarchyFocus | null = scanHierarchy
-    ? selectScanHierarchyFocus(changes, workflowActionReceipts)
+    ? selectScanHierarchyFocus(changes, workflowActionReceipts, scope)
     : null;
 
   const empty = scanHierarchy && !hasDataset && !state.query.trim() && !state.attentionOnly
@@ -255,22 +259,41 @@ export const ChangesSection: React.FC<ChangesSectionProps> = ({
             />
           )}
         </div>
-        {!scanHierarchy && onRequestNewChange && state.lifecycleStatus !== 'archived' && (
-          <button
-            type="button"
-            className="px-2 py-1 text-xs rounded cursor-pointer border-none focus:outline-none focus:ring-1 shrink-0"
-            style={{
-              background: 'var(--vscode-button-background)',
-              color: 'var(--vscode-button-foreground)',
-              outlineColor: 'var(--vscode-focusBorder)',
-            }}
-            aria-label={t('dashboard.createNew')}
-            title={t('dashboard.createNew')}
-            onClick={onRequestNewChange}
-          >
-            {t('dashboard.createNew')}
-          </button>
-        )}
+        <div className="flex shrink-0 items-center gap-1">
+          {onLaunchOpenspec && (
+            <button
+              type="button"
+              className="px-2 py-1 text-xs rounded cursor-pointer border focus:outline-none focus:ring-1"
+              style={{
+                background: 'var(--vscode-button-secondaryBackground)',
+                color: 'var(--vscode-button-secondaryForeground)',
+                borderColor: 'var(--vscode-panel-border)',
+                outlineColor: 'var(--vscode-focusBorder)',
+              }}
+              aria-label={t('workflow.openspecRouter')}
+              title={t('workflow.openspecRouterHint')}
+              onClick={onLaunchOpenspec}
+            >
+              {t('workflow.openspecRouter')}
+            </button>
+          )}
+          {!scanHierarchy && onRequestNewChange && state.lifecycleStatus !== 'archived' && (
+            <button
+              type="button"
+              className="px-2 py-1 text-xs rounded cursor-pointer border-none focus:outline-none focus:ring-1"
+              style={{
+                background: 'var(--vscode-button-background)',
+                color: 'var(--vscode-button-foreground)',
+                outlineColor: 'var(--vscode-focusBorder)',
+              }}
+              aria-label={t('dashboard.createNew')}
+              title={t('dashboard.createNew')}
+              onClick={onRequestNewChange}
+            >
+              {t('dashboard.createNew')}
+            </button>
+          )}
+        </div>
       </div>
 
       {!scanHierarchy && showWide && (
@@ -354,6 +377,7 @@ export const ChangesSection: React.FC<ChangesSectionProps> = ({
                     && scanFocus?.change.workflowSnapshot?.bindingKey
                       === item.change.workflowSnapshot?.bindingKey}
                   onOpen={onOpenChange}
+                  workflowProfile={scope?.workflowProfile}
                 />
               ) : null,
             )}
@@ -361,6 +385,7 @@ export const ChangesSection: React.FC<ChangesSectionProps> = ({
           {scanFocus && onOpenChange && onLaunchWorkflow && (
             <DashboardRecommendedCard
               focus={scanFocus}
+              scope={scope}
               workflowLaunchConfig={workflowLaunchConfig}
               workflowLaunchPendingKeys={workflowLaunchPendingKeys}
               projectBinding={projectBinding}
@@ -383,6 +408,7 @@ export const ChangesSection: React.FC<ChangesSectionProps> = ({
                 workflowLaunchConfig={workflowLaunchConfig}
                 workflowLaunchPendingKeys={workflowLaunchPendingKeys}
                 projectBinding={projectBinding}
+                workflowProfile={scope?.workflowProfile}
                 workflowLaunchFailureHint={(() => {
                   const bindingKey = resolveChangeBindingKey(item.change, projectBinding);
                   if (!bindingKey) return null;

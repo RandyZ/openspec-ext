@@ -73,6 +73,9 @@ function AppContent() {
   const [panelSpecId, setPanelSpecId] = useState<string | null>(null);
   const [panelSpecContent, setPanelSpecContent] = useState<string | null>(null);
   const [panelExecutorPresentation, setPanelExecutorPresentation] = useState<ExecutorLaunchPresentation | null>(null);
+  const [panelWorkflowProfile, setPanelWorkflowProfile] = useState<
+    'core' | 'custom' | 'unknown' | undefined
+  >(undefined);
 
   useEffect(() => { initWebviewLocale(); }, []);
 
@@ -95,6 +98,7 @@ function AppContent() {
         setPanelProjectLabel(msg.project?.label);
         setPanelPlanningRoot(msg.scope?.rootPath);
         setPanelScopeSource(msg.scope?.source);
+        setPanelWorkflowProfile(msg.scope?.workflowProfile);
         setPanelExecutorPresentation(msg.executorLaunchPresentation ?? null);
         if (msg.interactiveAction) {
           setInteractiveAction(undefined);
@@ -125,6 +129,7 @@ function AppContent() {
         setPanelProjectLabel(undefined);
         setPanelPlanningRoot(undefined);
         setPanelScopeSource(undefined);
+        setPanelWorkflowProfile(undefined);
         setPanelExecutorPresentation(null);
         dispatch({ type: 'SET_PAGE_CONTEXT', payload: msg });
       } else if (route === 'agentUnavailable') {
@@ -135,6 +140,7 @@ function AppContent() {
         setPanelProjectLabel(undefined);
         setPanelPlanningRoot(undefined);
         setPanelScopeSource(undefined);
+        setPanelWorkflowProfile(undefined);
         setPanelExecutorPresentation(null);
         dispatch({
           type: 'SET_AGENT_UNAVAILABLE',
@@ -148,6 +154,7 @@ function AppContent() {
         setPanelProjectLabel(undefined);
         setPanelPlanningRoot(undefined);
         setPanelScopeSource(undefined);
+        setPanelWorkflowProfile(undefined);
         setPanelExecutorPresentation(null);
         dispatch({ type: 'CLEAR_PAGE_CONTEXT' });
       } else if (route === 'specContent' && !panelChangeName) {
@@ -171,6 +178,7 @@ function AppContent() {
           planningRoot={panelPlanningRoot}
           scopeSource={panelScopeSource}
           scopeId={panelScopeId}
+          workflowProfile={panelWorkflowProfile}
           initialExecutorPresentation={panelExecutorPresentation}
         />
       );

@@ -1,5 +1,9 @@
 import type { WorkflowAction as WorkflowCommandAction } from './workflowCommand';
 import type { WorkflowCommandTarget } from './workflowCommand';
+import {
+  canLaunchWorkflowActionForProfile,
+  type OpenSpecWorkflowProfile,
+} from './workflowActionPolicy';
 
 export type WorkflowArtifactStatus = 'done' | 'ready' | 'blocked' | 'skipped';
 
@@ -59,6 +63,7 @@ export interface WorkflowResolutionContext {
   readonly totalTasks: number;
   readonly isArchived?: boolean;
   readonly hasDeltaSpecs?: boolean;
+  readonly workflowProfile?: OpenSpecWorkflowProfile;
 }
 
 export interface ResolvedWorkflowAction {
@@ -116,34 +121,57 @@ export function resolveWorkflowActions(
     && snapshot.artifacts.every((artifact) => artifact.status === 'done' || artifact.status === 'skipped')
     && context.totalTasks > 0;
 
+  const profile = context.workflowProfile ?? 'unknown';
+  const allow = (workflowAction: WorkflowCommandAction) =>
+    canLaunchWorkflowActionForProfile(workflowAction, profile);
+
   if (!planningComplete) {
     if (ready.length === 0) {
-      return context.hasDeltaSpecs
-        ? empty({ available: [action('sync', 'Sync Specs', 'secondary')] })
-        : empty();
+      const syncOnly = context.hasDeltaSpecs && allow('sync')
+        ? [action('sync', 'Sync Specs', 'secondary')]
+        : [];
+      return empty({ available: syncOnly });
     }
-    const recommended = action('continue', 'Continue planning', 'primary', { artifactId: ready[0].id });
+    if (!allow('continue') && !allow('ff')) {
+      const syncOnly = context.hasDeltaSpecs && allow('sync')
+        ? [action('sync', 'Sync Specs', 'secondary')]
+        : [];
+      return empty({
+        available: syncOnly,
+        attentionReasons: profile === 'core'
+          ? [...attentionReasons, 'planning-requires-custom-skills']
+          : attentionReasons,
+      });
+    }
+    const continueReady = allow('continue') ? ready : [];
+    const recommended = continueReady.length > 0
+      ? action('continue', 'Continue planning', 'primary', { artifactId: continueReady[0].id })
+      : null;
     const available = [
-      ...ready.slice(1).map((artifact) => action(
+      ...continueReady.slice(1).map((artifact) => action(
         'continue',
         'Continue planning',
         'secondary',
         { artifactId: artifact.id }
       )),
-      action('ff', 'FF', 'secondary'),
-      ...(context.hasDeltaSpecs ? [action('sync', 'Sync Specs', 'secondary')] : []),
+      ...(allow('ff') ? [action('ff', 'FF', 'secondary')] : []),
+      ...(context.hasDeltaSpecs && allow('sync') ? [action('sync', 'Sync Specs', 'secondary')] : []),
     ];
     return { ...empty(), recommended, available };
   }
 
   const allTasksDone = context.completedTasks === context.totalTasks;
   const recommended = allTasksDone
-    ? action('verify', 'Verify', 'primary', { highImpact: true })
+    ? (allow('verify')
+      ? action('verify', 'Verify', 'primary', { highImpact: true })
+      : (allow('archive')
+        ? action('archive', 'Archive', 'primary', { highImpact: true })
+        : null))
     : action('apply', 'Apply', 'primary');
-  const highImpact = allTasksDone
+  const highImpact = allTasksDone && allow('archive')
     ? [action('archive', 'Archive', 'secondary', { highImpact: true })]
     : [];
-  const available = context.hasDeltaSpecs
+  const available = context.hasDeltaSpecs && allow('sync')
     ? [action('sync', 'Sync Specs', 'secondary')]
     : [];
   return { ...empty(), recommended, available, highImpact };

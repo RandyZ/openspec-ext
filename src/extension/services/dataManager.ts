@@ -32,6 +32,11 @@ import {
 import type { ChangeTaskProgressPatch } from '../../shared/changeTaskProgressPatch';
 import { taskProgressCrossesLifecycleBoundary } from '../../shared/taskProgressLifecycleBoundary';
 import { reconcileChangeLifecycleFromCli } from './changeStatusFromCli';
+import {
+  resolveOpenSpecWorkflowReadiness,
+  type OpenSpecWorkflowReadiness,
+} from './openspecWorkflowReadiness';
+import type { LifecycleActionsQueryResult } from '../../shared/openspecLifecycle';
 
 export interface ScopeInfo {
   id: string;
@@ -41,6 +46,10 @@ export interface ScopeInfo {
   storeId?: string;
   runtimeSource: 'installed' | 'customPath' | 'localSource';
   capabilities: OpenSpecCapabilities;
+  workflowProfile?: 'core' | 'custom' | 'unknown';
+  skillsScope?: 'project' | 'global' | 'unknown';
+  cliVersion?: string;
+  cliVersionSupported?: boolean;
 }
 
 export interface ReferenceEntryView {
@@ -929,6 +938,9 @@ export class DataManager {
       const changes = await this.enrichChangesWithProposalWhy(changesWithLifecycle, services.contentAccess);
       const changeStatusCounts = buildChangeStatusCounts(changes, archivedChanges);
 
+      const readiness = scope
+        ? await this.getWorkflowReadiness(scope)
+        : undefined;
       const scopeInfo: ScopeInfo | undefined = scope
         ? {
             id: scope.id,
@@ -938,6 +950,10 @@ export class DataManager {
             storeId: scope.storeId,
             runtimeSource: scope.runtimeSource,
             capabilities: scope.capabilities,
+            workflowProfile: readiness?.workflowProfile,
+            skillsScope: readiness?.skillsScope,
+            cliVersion: readiness?.cliVersion,
+            cliVersionSupported: readiness?.cliVersionSupported,
           }
         : undefined;
 
@@ -1279,8 +1295,35 @@ export class DataManager {
     await this.refresh();
   }
 
+  async getWorkflowReadiness(scope?: OpenSpecScope): Promise<OpenSpecWorkflowReadiness> {
+    const resolved = scope ?? this.resolveScope();
+    const rootPath = resolved?.rootPath ?? this.workspaceRoot;
+    const hasPlanningConfig = await this.pathHasOpenSpecConfig(rootPath);
+    return resolveOpenSpecWorkflowReadiness(this.cliService, {
+      planningRootPath: rootPath,
+      scope: resolved,
+      hasPlanningConfig,
+    });
+  }
+
+  async getLifecyclePreviewForAction(
+    action: string,
+    scope?: OpenSpecScope,
+  ): Promise<LifecycleActionsQueryResult> {
+    return this.cliService.getLifecycleForWorkflowAction(action, scope);
+  }
+
+  private async pathHasOpenSpecConfig(rootPath: string): Promise<boolean> {
+    try {
+      await fs.promises.access(path.join(rootPath, 'openspec', 'config.yaml'), fs.constants.F_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /**
-   * Create new change (via CLI). Scope-aware: store scopes append --store.
+   * Create new change (via CLI). Prefer Propose skill delivery for new planning; kept for tests/tools.
    */
   async createChange(name: string, scope?: OpenSpecScope): Promise<void> {
     await this.cliService.createChange(name, scope);

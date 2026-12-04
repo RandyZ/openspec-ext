@@ -105,7 +105,8 @@ function walkElements(node: ReactNode, visit: (el: ReactElement) => void): void 
 describe('ChangeCard', () => {
   it('does not render a hidden action rail that reserves default card height', () => {
     const html = renderToStaticMarkup(
-      <ChangeCard change={change} onClick={vi.fn()} onLaunchWorkflow={vi.fn()} />
+      <ChangeCard change={change} onClick={vi.fn()} onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom" />
     );
 
     expect(html).toContain('data-action-rail');
@@ -114,7 +115,8 @@ describe('ChangeCard', () => {
 
   it('renders identity, shared action summary, time metadata, and progress', () => {
     const html = renderToStaticMarkup(
-      <ChangeCard change={change} onClick={vi.fn()} onLaunchWorkflow={vi.fn()} />
+      <ChangeCard change={change} onClick={vi.fn()} onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom" />
     );
 
     expect(html).toContain('polish-dashboard-change-detail-ui');
@@ -157,7 +159,8 @@ describe('ChangeCard zh-CN copy', () => {
 
   it('localizes recommended action text in the workflow summary', () => {
     const html = renderToStaticMarkup(
-      <ChangeCard change={makeChange('ready-to-verify')} onClick={vi.fn()} onLaunchWorkflow={vi.fn()} />
+      <ChangeCard change={makeChange('ready-to-verify')} onClick={vi.fn()} onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom" />
     );
     expect(html).toContain(t('workflow.action.verify'));
     expect(html).not.toContain('>Verify<');
@@ -165,14 +168,16 @@ describe('ChangeCard zh-CN copy', () => {
 
   it('localizes Continue planning in the workflow summary', () => {
     const html = renderToStaticMarkup(
-      <ChangeCard change={makeChange('planning')} onClick={vi.fn()} onLaunchWorkflow={vi.fn()} />
+      <ChangeCard change={makeChange('planning')} onClick={vi.fn()} onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom" />
     );
     expect(html).toContain(t('workflow.action.continuePlanning'));
   });
 
   it('localizes ready-to-verify lifecycle badge', () => {
     const html = renderToStaticMarkup(
-      <ChangeCard change={makeChange('ready-to-verify')} onClick={vi.fn()} onLaunchWorkflow={vi.fn()} />
+      <ChangeCard change={makeChange('ready-to-verify')} onClick={vi.fn()} onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom" />
     );
     expect(html).toContain(t('dashboard.lifecycleReadyToVerify'));
   });
@@ -190,7 +195,8 @@ describe('ChangeCard lifecycle badge', () => {
     }))
   )('renders localized badge for $status', ({ status, label }) => {
     const html = renderToStaticMarkup(
-      <ChangeCard change={makeChange(status)} onClick={vi.fn()} onLaunchWorkflow={vi.fn()} />
+      <ChangeCard change={makeChange(status)} onClick={vi.fn()} onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom" />
     );
 
     expect(html).toContain(`data-lifecycle-status="${status}"`);
@@ -205,6 +211,7 @@ describe('ChangeCard lifecycle badge', () => {
         })}
         onClick={vi.fn()}
         onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom"
       />
     );
 
@@ -214,7 +221,8 @@ describe('ChangeCard lifecycle badge', () => {
 
   it('does not show attention marker when attention is absent', () => {
     const html = renderToStaticMarkup(
-      <ChangeCard change={makeChange('planning')} onClick={vi.fn()} onLaunchWorkflow={vi.fn()} />
+      <ChangeCard change={makeChange('planning')} onClick={vi.fn()} onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom" />
     );
 
     expect(html).not.toContain('data-attention="true"');
@@ -235,7 +243,8 @@ describe('ChangeCard lifecycle-driven workflow actions', () => {
     });
 
     const html = renderToStaticMarkup(
-      <ChangeCard change={conflicting} onClick={vi.fn()} onLaunchWorkflow={vi.fn()} />
+      <ChangeCard change={conflicting} onClick={vi.fn()} onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom" />
     );
 
     expect(html).toContain('data-workflow-action="apply"');
@@ -262,7 +271,8 @@ describe('ChangeCard lifecycle-driven workflow actions', () => {
     });
 
     const html = renderToStaticMarkup(
-      <ChangeCard change={conflicting} onClick={vi.fn()} onLaunchWorkflow={vi.fn()} />
+      <ChangeCard change={conflicting} onClick={vi.fn()} onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom" />
     );
 
     expect(html).toContain('data-workflow-action="continue"');
@@ -287,7 +297,8 @@ describe('ChangeCard lifecycle-driven workflow actions', () => {
     { status: 'archived' as const, actions: [] as string[] },
   ])('exposes mapped actions for $status', ({ status, actions }) => {
     const html = renderToStaticMarkup(
-      <ChangeCard change={makeChange(status)} onClick={vi.fn()} onLaunchWorkflow={vi.fn()} />
+      <ChangeCard change={makeChange(status)} onClick={vi.fn()} onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom" />
     );
 
     const lifecycleActions = getWorkflowActionsForLifecycle(status).map((d) => d.action);
@@ -309,6 +320,7 @@ describe('ChangeCard lifecycle-driven workflow actions', () => {
         change={makeChange('ready-to-verify')}
         onClick={vi.fn()}
         onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom"
       />
     );
     expect(html).toContain('data-workflow-action="verify"');
@@ -328,7 +340,8 @@ describe('ChangeCard lifecycle-driven workflow actions', () => {
     delete withoutLifecycle.workflowSnapshot;
 
     const html = renderToStaticMarkup(
-      <ChangeCard change={withoutLifecycle} onClick={vi.fn()} onLaunchWorkflow={vi.fn()} />
+      <ChangeCard change={withoutLifecycle} onClick={vi.fn()} onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom" />
     );
 
     expect(html).not.toContain('data-workflow-action=');
@@ -336,7 +349,8 @@ describe('ChangeCard lifecycle-driven workflow actions', () => {
 
   it('archived ChangeCard has zero workflow buttons and no task mutation callback', () => {
     const html = renderToStaticMarkup(
-      <ChangeCard change={makeChange('archived')} onClick={vi.fn()} onLaunchWorkflow={vi.fn()} />
+      <ChangeCard change={makeChange('archived')} onClick={vi.fn()} onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom" />
     );
 
     expect(html).not.toContain('data-workflow-action=');
@@ -388,7 +402,8 @@ describe('ChangeCard badge and action consistency', () => {
         : { required: false, reasons: [] },
     });
     const html = renderToStaticMarkup(
-      <ChangeCard change={fixture} onClick={vi.fn()} onLaunchWorkflow={vi.fn()} />
+      <ChangeCard change={fixture} onClick={vi.fn()} onLaunchWorkflow={vi.fn()}
+      workflowProfile="custom" />
     );
 
     expect(html).toContain(`data-lifecycle-status="${status}"`);

@@ -1,4 +1,4 @@
-import type { ChangeInfo } from '../types/messages';
+import type { ChangeInfo, OpenSpecScopeView } from '../types/messages';
 import {
   resolveWorkflowActions,
   type WorkflowActionReceipt,
@@ -9,6 +9,7 @@ import { changeWorkflowResolutionContext } from './changeWorkflowResolutionConte
 export function getDashboardPriorityChanges(
   changes: readonly ChangeInfo[],
   receipts: readonly WorkflowActionReceipt[] = [],
+  scope?: Pick<OpenSpecScopeView, 'workflowProfile'>,
 ): {
   needsAttention: ChangeInfo[];
   readyToVerify: ChangeInfo[];
@@ -24,7 +25,7 @@ export function getDashboardPriorityChanges(
   for (const change of changes) {
     const snapshot = change.workflowSnapshot;
     const resolved = snapshot
-      ? resolveWorkflowActions(snapshot, changeWorkflowResolutionContext(change))
+      ? resolveWorkflowActions(snapshot, changeWorkflowResolutionContext(change, { scope }))
       : undefined;
     const receipt = snapshot
       ? latestReceipts.get(`${change.name}\u0000${snapshot.bindingKey}`)
@@ -47,6 +48,7 @@ export type DashboardPriorityGroupKey = 'needs-attention' | 'ready-to-verify' | 
 export function routeDashboardPriorityAction(
   change: ChangeInfo,
   groupKey: DashboardPriorityGroupKey,
+  scope: Pick<OpenSpecScopeView, 'workflowProfile'> | undefined,
   handlers: {
     onOpenChange: (changeName: string) => void;
     onLaunchWorkflow: (action: WorkflowAction, changeName: string, bindingKey?: string) => void;
@@ -66,7 +68,7 @@ export function routeDashboardPriorityAction(
   if (!snapshot) return;
   const recommended = resolveWorkflowActions(
     snapshot,
-    changeWorkflowResolutionContext(change),
+    changeWorkflowResolutionContext(change, { scope }),
   ).recommended;
   if (!recommended) return;
   if (recommended.highImpact || recommended.action === 'archive') {

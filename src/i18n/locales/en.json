@@ -478,7 +478,17 @@
   "cli.learnMore": "Learn More",
   "cli.runInit": "Run: openspec init",
   "cli.copyDiagnostics": "Copy Diagnostics",
-  "cli.versionUnsupported": "OpenSpec CLI {version} is older than the supported minimum {minimum}. Please upgrade; the extension will still try to continue.",
+  "cli.versionUnsupported": "OpenSpec CLI {version} is older than the supported minimum {minimum}. Please upgrade to OpenSpec 2.3.0+ and run `openspec update`, or keep your previous extension + CLI combination.",
+  "cli.versionBlocked": "This extension requires OpenSpec CLI {minimum} or newer. {hint}",
+
+  "workflow.planningRootRequired": "OpenSpec planning root not found. Initialize with `openspec init` in the planning folder (openspec/config.yaml) before running workflows.",
+  "workflow.proposeLaunched": "Propose workflow launched for \"{name}\". Planning completes when artifacts appear—refresh the dashboard after the Agent finishes.",
+  "workflow.customSkillRequired": "The \"{action}\" skill is part of the custom profile. Enable custom skills with OpenSpec CLI (`openspec update`) or use Propose / Apply paths for core workflows.",
+  "workflow.lifecycleConfigInvalid": "Lifecycle configuration is invalid: {reason}. Fix openspec/config.yaml before this action.",
+  "workflow.lifecycleAgentNotice": "Configured lifecycle actions (agent-executed): {hooks}",
+  "workflow.openspecRouter": "OpenSpec router",
+  "workflow.openspecRouterHint": "Ask what to do next or run multi-step planning via the official /openspec skill.",
+  "workflow.environmentSummary": "CLI {version} · profile {profile} · skills {skillsScope}",
 
   "cliDiagnostic.actionOpenSettings": "Open Settings",
   "cliDiagnostic.actionRetry": "Retry",

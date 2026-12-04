@@ -72,7 +72,9 @@ Clipboard, Copilot, and Claude Code use the `/opsx:<action>` form for Continue, 
 <a id="stores-and-worksets"></a>
 ## Stores and Worksets
 
-Stores and Worksets require OpenSpec CLI 1.5.0 or newer. See the official [Stores and Worksets guide](https://github.com/Fission-AI/OpenSpec/blob/main/docs/stores-beta/user-guide.md) for CLI-level behavior.
+This extension requires **OpenSpec CLI 2.3.0+** for workflow actions (skills-only). After upgrading the CLI, run `openspec update` to refresh skills; update **global** skills from **outside** any project that has project-scoped skills. Installing skills does not require networked Git—the skills ship with the npm CLI package.
+
+Stores and Worksets also require OpenSpec CLI 1.5.0 or newer at the CLI layer. See the official [Stores and Worksets guide](https://github.com/Fission-AI/OpenSpec/blob/main/docs/stores-beta/user-guide.md) for CLI-level behavior.
 
 ### Use a Store as the planning Root
 

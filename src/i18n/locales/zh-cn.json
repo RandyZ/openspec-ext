@@ -478,7 +478,17 @@
   "cli.learnMore": "了解更多",
   "cli.runInit": "运行: openspec init",
   "cli.copyDiagnostics": "复制诊断",
-  "cli.versionUnsupported": "OpenSpec CLI {version} 低于支持的最低版本 {minimum}。请升级；扩展仍会尝试继续运行。",
+  "cli.versionUnsupported": "OpenSpec CLI {version} 低于支持的最低版本 {minimum}。请升级到 OpenSpec 2.3.0+ 并运行 `openspec update`，或继续使用此前的扩展 + CLI 组合。",
+  "cli.versionBlocked": "本扩展需要 OpenSpec CLI {minimum} 或更高版本。{hint}",
+
+  "workflow.planningRootRequired": "未找到 OpenSpec 规划根目录。请先在规划目录执行 `openspec init`（生成 openspec/config.yaml），再运行工作流。",
+  "workflow.proposeLaunched": "已为「{name}」启动 Propose 工作流。规划在工件出现后才算完成—请在 Agent 结束后刷新仪表盘。",
+  "workflow.customSkillRequired": "「{action}」技能属于 custom 配置。请用 OpenSpec CLI（`openspec update`）启用 custom 技能，或使用 core 路径的 Propose / Apply。",
+  "workflow.lifecycleConfigInvalid": "Lifecycle 配置无效：{reason}。请先修复 openspec/config.yaml。",
+  "workflow.lifecycleAgentNotice": "已配置的 lifecycle 动作（由 Agent 执行）：{hooks}",
+  "workflow.openspecRouter": "OpenSpec 路由器",
+  "workflow.openspecRouterHint": "通过官方 /openspec 技能询问下一步或执行多步规划。",
+  "workflow.environmentSummary": "CLI {version} · profile {profile} · skills {skillsScope}",
 
   "cliDiagnostic.actionOpenSettings": "打开设置",
   "cliDiagnostic.actionRetry": "重试",

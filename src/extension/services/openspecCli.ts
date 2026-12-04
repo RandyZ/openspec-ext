@@ -33,7 +33,16 @@ import {
   type WorkflowBindingIdentity,
 } from '../../shared/changeWorkflow';
 
-const MINIMUM_OPENSPEC_VERSION = '1.0.0';
+import {
+  MINIMUM_OPENSPEC_VERSION,
+  RECOMMENDED_UPGRADE_HINT,
+  isOpenSpecVersionSupported,
+} from '../../shared/openspecVersion';
+import {
+  lifecycleHooksForWorkflowAction,
+  parseLifecycleActionsJson,
+  type LifecycleActionsQueryResult,
+} from '../../shared/openspecLifecycle';
 
 /**
  * Launcher extensions CreateProcess can execute with `shell: false` on Windows.
@@ -96,6 +105,7 @@ export class OpenSpecCliService {
   private resolver: OpenSpecCliResolver;
   private cliActivationDiagnostic: CliActivationDiagnostic | null = null;
   private shownCliDiagnosticKeys = new Set<string>();
+  private shownVersionBlocked = false;
   private cachedCliVersion?: string;
   /** Resolved shell-free spawn targets for Windows launcher commands. */
   private windowsSpawnTargets = new Map<string, WindowsSpawnTarget>();
@@ -156,30 +166,25 @@ export class OpenSpecCliService {
     return 'unknown';
   }
 
-  private warnIfVersionUnsupported(version: string): void {
-    if (this.compareSemver(version, MINIMUM_OPENSPEC_VERSION) >= 0) return;
-    void vscode.window.showWarningMessage(
-      t('cli.versionUnsupported', { version, minimum: MINIMUM_OPENSPEC_VERSION }),
-      t('cli.installInstructions')
-    ).then((selection) => {
-      if (selection === t('cli.installInstructions')) {
-        vscode.env.openExternal(vscode.Uri.parse('https://github.com/Fission-AI/OpenSpec#quick-start'));
-      }
-    });
+  isCertifiedCliVersion(version?: string): boolean {
+    if (!version?.trim()) return false;
+    return isOpenSpecVersionSupported(version);
   }
 
-  private compareSemver(actual: string, minimum: string): number {
-    const parse = (value: string) => value.match(/\d+(?:\.\d+){0,2}/)?.[0]
-      .split('.')
-      .map((part) => Number(part)) ?? [0];
-    const a = parse(actual);
-    const b = parse(minimum);
-    for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
-      const av = a[i] ?? 0;
-      const bv = b[i] ?? 0;
-      if (av !== bv) return av > bv ? 1 : -1;
-    }
-    return 0;
+  private notifyIfVersionBelowMinimum(version: string): void {
+    if (isOpenSpecVersionSupported(version) || this.shownVersionBlocked) return;
+    this.shownVersionBlocked = true;
+    void vscode.window.showErrorMessage(
+      t('cli.versionBlocked', {
+        minimum: MINIMUM_OPENSPEC_VERSION,
+        hint: RECOMMENDED_UPGRADE_HINT,
+      }),
+      t('cli.installInstructions'),
+    ).then((selection) => {
+      if (selection === t('cli.installInstructions')) {
+        vscode.env.openExternal(vscode.Uri.parse('https://openspec.dev/docs/quickstart'));
+      }
+    });
   }
 
   private showCliActivationDiagnosticError(diagnostic: CliActivationDiagnostic): void {
@@ -243,7 +248,7 @@ export class OpenSpecCliService {
     try {
       const version = (await this.execOpenSpec(['--version'], 1, { notifyCliNotFound })).trim();
       this.clearCliActivationDiagnostic();
-      this.warnIfVersionUnsupported(version);
+      this.notifyIfVersionBelowMinimum(version);
       return true;
     } catch (error) {
       logger.error('OpenSpec CLI not available', error as Error);
@@ -499,22 +504,99 @@ export class OpenSpecCliService {
   async validateChange(name: string, scope?: ScopeOption | OpenSpecScope): Promise<ValidationResult> {
     try {
       const output = await this.execOpenSpec(this.withStoreFlag(['validate', name, '--json'], scope));
-      const data = this.tryParseJson<{ valid?: boolean; errors?: string[]; warnings?: string[] }>(
+      const data = this.tryParseJson<Record<string, unknown>>(
         output,
-        `openspec validate ${name} --json`
+        `openspec validate ${name} --json`,
       );
       if (!data) {
         return { valid: false, errors: ['CLI returned non-JSON output'], warnings: [] };
       }
+      if (Array.isArray(data.items)) {
+        const items = data.items
+          .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+          .map((item) => {
+            const issuesRaw = Array.isArray(item.issues) ? item.issues : [];
+            const issues = issuesRaw
+              .filter((issue): issue is Record<string, unknown> => Boolean(issue) && typeof issue === 'object')
+              .map((issue) => ({
+                level: String(issue.level ?? 'ERROR'),
+                path: String(issue.path ?? ''),
+                message: String(issue.message ?? ''),
+              }));
+            return {
+              id: String(item.id ?? name),
+              type: String(item.type ?? 'change'),
+              valid: item.valid === true,
+              issues,
+            };
+          });
+        const errors: string[] = [];
+        const warnings: string[] = [];
+        for (const item of items) {
+          for (const issue of item.issues) {
+            const line = issue.path
+              ? `${issue.path}: ${issue.message}`
+              : issue.message;
+            if (issue.level.toUpperCase() === 'WARNING') warnings.push(line);
+            else errors.push(line);
+          }
+        }
+        const valid = items.length > 0
+          ? items.every((item) => item.valid && item.issues.length === 0)
+          : false;
+        return {
+          valid,
+          errors,
+          warnings,
+          items,
+          summary: data.summary,
+          version: typeof data.version === 'string' ? data.version : undefined,
+          root: data.root,
+        };
+      }
       return {
-        valid: data.valid ?? false,
-        errors: Array.isArray(data.errors) ? data.errors : [],
-        warnings: Array.isArray(data.warnings) ? data.warnings : [],
+        valid: data.valid === true,
+        errors: Array.isArray(data.errors) ? data.errors.map(String) : [],
+        warnings: Array.isArray(data.warnings) ? data.warnings.map(String) : [],
       };
     } catch (error) {
       logger.error(`Failed to validate change: ${name}`, error as Error);
       throw error;
     }
+  }
+
+  async getLifecycleActions(
+    scope?: ScopeOption | OpenSpecScope,
+    hookFilter?: readonly string[],
+  ): Promise<LifecycleActionsQueryResult> {
+    try {
+      const payload = await this.runJson(
+        this.withStoreFlag(['lifecycle', 'actions', '--json'], scope),
+      );
+      const parsed = parseLifecycleActionsJson(payload);
+      if (!hookFilter || hookFilter.length === 0) {
+        return parsed;
+      }
+      const wanted = new Set(hookFilter);
+      return {
+        ...parsed,
+        hooks: parsed.hooks.filter((hook) => wanted.has(hook.hook)),
+      };
+    } catch (error) {
+      logger.warn('Failed to query lifecycle actions', error as Error);
+      return { hooks: [], parseError: 'lifecycle-query-failed' };
+    }
+  }
+
+  async getLifecycleForWorkflowAction(
+    action: string,
+    scope?: ScopeOption | OpenSpecScope,
+  ): Promise<LifecycleActionsQueryResult> {
+    const hooks = lifecycleHooksForWorkflowAction(action);
+    if (hooks.length === 0) {
+      return { hooks: [] };
+    }
+    return this.getLifecycleActions(scope, hooks);
   }
 
   /**
@@ -536,12 +618,22 @@ export class OpenSpecCliService {
   async archiveChange(name: string, scope?: ScopeOption | OpenSpecScope): Promise<void> {
     try {
       const output = await this.execOpenSpec(
-        this.withStoreFlag(['archive', name, '--yes'], scope),
+        this.withStoreFlag(['archive', name, '--yes', '--json'], scope),
         1,
-        { timeoutMs: 120000 }
+        { timeoutMs: 120000 },
       );
       if (this.isArchiveAbortOutput(output)) {
         throw new OpenSpecCliError(this.extractArchiveAbortMessage(output), 0, output);
+      }
+      const json = this.tryParseJson<Record<string, unknown>>(
+        output,
+        `openspec archive ${name} --json`,
+      );
+      if (json?.success === false) {
+        const reason = typeof json.message === 'string'
+          ? json.message
+          : JSON.stringify(json);
+        throw new OpenSpecCliError(reason, 1, output);
       }
       logger.info(`Archived change: ${name}`);
     } catch (error) {

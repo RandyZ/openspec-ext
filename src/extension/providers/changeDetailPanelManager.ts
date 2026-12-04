@@ -108,12 +108,16 @@ export class ChangeDetailPanelManager {
       : this.resolveScope(options?.scopeId);
   }
 
-  private toScopeView(scope: OpenSpecScope | undefined): {
+  private toScopeView(
+    scope: OpenSpecScope | undefined,
+    workflowProfile?: 'core' | 'custom' | 'unknown',
+  ): {
     id: string;
     label: string;
     source: string;
     rootPath: string;
     storeId?: string;
+    workflowProfile?: 'core' | 'custom' | 'unknown';
   } | undefined {
     return scope
       ? {
@@ -122,6 +126,7 @@ export class ChangeDetailPanelManager {
         source: scope.source,
         rootPath: scope.rootPath,
         storeId: scope.storeId,
+        ...(workflowProfile ? { workflowProfile } : {}),
       }
       : undefined;
   }
@@ -250,7 +255,14 @@ export class ChangeDetailPanelManager {
   }> {
     const debug = vscode.workspace.getConfiguration('openspec').get<boolean>('debug') ?? false;
     const scope = this.resolveScopeForOptions(options);
-    const scopeView = this.toScopeView(scope);
+    let workflowProfile: 'core' | 'custom' | 'unknown' | undefined;
+    try {
+      const readiness = await this.dataManager.getWorkflowReadiness(scope);
+      workflowProfile = readiness.workflowProfile;
+    } catch {
+      workflowProfile = undefined;
+    }
+    const scopeView = this.toScopeView(scope, workflowProfile);
     let executorLaunchPresentation: ExecutorLaunchPresentation | undefined;
     try {
       executorLaunchPresentation = await createExecutorLaunchPresentation(this.dataManager);

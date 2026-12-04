@@ -274,6 +274,10 @@ export interface OpenSpecScopeView {
     worksets: boolean;
     diagnostics: { code: string; message: string; severity: 'info' | 'warning' | 'error' }[];
   };
+  workflowProfile?: 'core' | 'custom' | 'unknown';
+  skillsScope?: 'project' | 'global' | 'unknown';
+  cliVersion?: string;
+  cliVersionSupported?: boolean;
 }
 
 export interface ReferenceIndexEntryView {
