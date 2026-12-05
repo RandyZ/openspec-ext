@@ -10,6 +10,8 @@ export interface WorkflowLifecycleBannerProps {
   lifecyclePreviews?: Partial<
     Record<'propose' | 'apply' | 'verify' | 'archive', readonly LifecycleConfiguredAction[]>
   >;
+  /** Full hook list from a single lifecycle query (preferred for project dashboard). */
+  configuredHooks?: readonly LifecycleConfiguredAction[];
   /** When set, only show previews relevant to this workflow action. */
   actionFilter?: 'propose' | 'apply' | 'verify' | 'archive';
   compact?: boolean;
@@ -18,6 +20,7 @@ export interface WorkflowLifecycleBannerProps {
 export const WorkflowLifecycleBanner: React.FC<WorkflowLifecycleBannerProps> = ({
   lifecycleError,
   lifecyclePreviews,
+  configuredHooks,
   actionFilter,
   compact = false,
 }) => {
@@ -40,7 +43,9 @@ export const WorkflowLifecycleBanner: React.FC<WorkflowLifecycleBannerProps> = (
   const keys = actionFilter
     ? [actionFilter]
     : (['propose', 'apply', 'verify', 'archive'] as const);
-  const hooks = keys.flatMap((key) => lifecyclePreviews?.[key] ?? []);
+  const hooks = configuredHooks?.length
+    ? configuredHooks
+    : keys.flatMap((key) => lifecyclePreviews?.[key] ?? []);
   if (hooks.length === 0) return null;
 
   const preview = formatLifecyclePreview(hooks);

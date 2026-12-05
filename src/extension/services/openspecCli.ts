@@ -575,22 +575,46 @@ export class OpenSpecCliService {
       const payload = await this.runJson(
         this.withStoreFlag(['lifecycle', 'actions', '--json'], scope),
       );
-      const parsed = normalizeLifecycleQueryResult(parseLifecycleActionsJson(payload));
-      if (!hookFilter || hookFilter.length === 0) {
-        return parsed;
-      }
-      const wanted = new Set(hookFilter);
-      return {
-        ...parsed,
-        hooks: parsed.hooks.filter((hook) => wanted.has(hook.hook)),
-      };
+      return this.applyLifecycleHookFilter(
+        normalizeLifecycleQueryResult(parseLifecycleActionsJson(payload)),
+        hookFilter,
+      );
     } catch (error) {
       logger.warn('Failed to query lifecycle actions', error as Error);
+      const fromStdout = this.tryParseLifecyclePayloadFromCliFailure(error);
+      if (fromStdout) {
+        return this.applyLifecycleHookFilter(normalizeLifecycleQueryResult(fromStdout), hookFilter);
+      }
       return normalizeLifecycleQueryResult({
         hooks: [],
         lifecycleError: lifecycleFailureFromCliError(error),
         parseError: 'lifecycle-query-failed',
       });
+    }
+  }
+
+  private applyLifecycleHookFilter(
+    parsed: LifecycleActionsQueryResult,
+    hookFilter?: readonly string[],
+  ): LifecycleActionsQueryResult {
+    if (!hookFilter || hookFilter.length === 0) {
+      return parsed;
+    }
+    const wanted = new Set(hookFilter);
+    return {
+      ...parsed,
+      hooks: parsed.hooks.filter((hook) => wanted.has(hook.hook)),
+    };
+  }
+
+  private tryParseLifecyclePayloadFromCliFailure(error: unknown): LifecycleActionsQueryResult | undefined {
+    if (!(error instanceof OpenSpecCliError)) return undefined;
+    const stdout = error.stdout?.trim();
+    if (!stdout) return undefined;
+    try {
+      return parseLifecycleActionsJson(JSON.parse(stdout));
+    } catch {
+      return undefined;
     }
   }
 
@@ -851,7 +875,8 @@ export class OpenSpecCliService {
           const error = new OpenSpecCliError(
             `Command failed with code ${code}`,
             code || -1,
-            stderr
+            stderr,
+            stdout
           );
           reject(error);
         } else {

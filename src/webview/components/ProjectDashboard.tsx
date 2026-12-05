@@ -7,6 +7,7 @@ import { sendMessage } from '../types/messages';
 import { formatRelativeDateLabel } from '../utils/dateLabels';
 import { UnregisteredReferenceAlerts } from './UnregisteredReferenceAlerts';
 import { collectUnregisteredReferenceAlerts } from '../utils/unregisteredReferenceAlerts';
+import { WorkflowLifecycleBanner } from './WorkflowLifecycleBanner';
 
 export type ProjectDashboardLifecycle =
   | 'planning'
@@ -159,6 +160,16 @@ export const ProjectDashboard: React.FC = () => {
         alerts={unregisteredReferenceAlerts}
         onCopyRecovery={(command) => postMessage(sendMessage.copyToClipboard(command))}
       />
+
+      {(data.lifecycleError || data.lifecyclePreviews || data.configuredLifecycleHooks) && (
+        <div className="mb-4" data-testid="project-dashboard-lifecycle-banner">
+          <WorkflowLifecycleBanner
+            lifecycleError={data.lifecycleError}
+            lifecyclePreviews={data.lifecyclePreviews}
+            configuredHooks={data.configuredLifecycleHooks}
+          />
+        </div>
+      )}
 
       {stale && (
         <p role="status" className="mb-4 text-sm" style={{ color: 'var(--vscode-descriptionForeground)' }}>

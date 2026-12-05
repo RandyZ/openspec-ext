@@ -956,6 +956,9 @@ export const Dashboard: React.FC = () => {
                       healthyActiveEmpty={healthyActiveEmpty}
                       scope={projectSidebar.binding ? { workflowProfile: state.data?.scope?.workflowProfile } : undefined}
                       onLaunchOpenspec={handleLaunchOpenspecRouter}
+                      lifecycleError={projectSidebar.lifecycleError}
+                      lifecyclePreviews={projectSidebar.lifecyclePreviews}
+                      configuredLifecycleHooks={projectSidebar.configuredLifecycleHooks}
                     />
                   </div>
                 ) : (

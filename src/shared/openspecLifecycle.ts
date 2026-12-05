@@ -21,15 +21,57 @@ export function lifecycleHooksForWorkflowAction(action: string): readonly string
   return WORKFLOW_ACTION_LIFECYCLE_HOOKS[action] ?? [];
 }
 
+function lifecycleMessagesFromStatus(status: unknown): string | undefined {
+  if (!Array.isArray(status) || status.length === 0) return undefined;
+  const messages = status
+    .filter((entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object')
+    .map((entry) => (typeof entry.message === 'string' ? entry.message.trim() : ''))
+    .filter((message) => message.length > 0);
+  return messages.length > 0 ? messages.join('; ') : undefined;
+}
+
+function pushHookActions(
+  hooks: LifecycleConfiguredAction[],
+  hook: string,
+  entry: Record<string, unknown>,
+): void {
+  const nestedActions = entry.actions;
+  if (Array.isArray(nestedActions) && nestedActions.length > 0) {
+    for (const actionEntry of nestedActions) {
+      if (!actionEntry || typeof actionEntry !== 'object') continue;
+      const actionRecord = actionEntry as Record<string, unknown>;
+      hooks.push({
+        hook,
+        ...(typeof actionRecord.id === 'string' ? { id: actionRecord.id } : {}),
+        ...(typeof actionRecord.title === 'string' ? { title: actionRecord.title } : {}),
+        ...(typeof actionRecord.mode === 'string' ? { mode: actionRecord.mode } : {}),
+      });
+    }
+    return;
+  }
+  hooks.push({
+    hook,
+    ...(typeof entry.title === 'string' ? { title: entry.title } : {}),
+    ...(typeof entry.mode === 'string' ? { mode: entry.mode } : {}),
+    ...(typeof entry.id === 'string' ? { id: entry.id } : {}),
+  });
+}
+
 export function parseLifecycleActionsJson(payload: unknown): LifecycleActionsQueryResult {
   if (!payload || typeof payload !== 'object') {
     return { hooks: [], parseError: 'invalid-lifecycle-json' };
   }
   const record = payload as Record<string, unknown>;
-  const lifecycleError = typeof record.lifecycleError === 'string' ? record.lifecycleError : undefined;
+  const fromStatus = lifecycleMessagesFromStatus(record.status);
+  const lifecycleError = typeof record.lifecycleError === 'string'
+    ? record.lifecycleError
+  : fromStatus;
   const rawHooks = record.hooks;
   if (!Array.isArray(rawHooks)) {
-    return { hooks: [], lifecycleError, parseError: 'missing-hooks' };
+    if (fromStatus) {
+      return { hooks: [], lifecycleError: fromStatus };
+    }
+    return { hooks: [], lifecycleError, parseError: rawHooks === undefined ? undefined : 'missing-hooks' };
   }
   const hooks: LifecycleConfiguredAction[] = [];
   for (const entry of rawHooks) {
@@ -37,12 +79,7 @@ export function parseLifecycleActionsJson(payload: unknown): LifecycleActionsQue
     const hookRecord = entry as Record<string, unknown>;
     const hook = typeof hookRecord.hook === 'string' ? hookRecord.hook : undefined;
     if (!hook) continue;
-    hooks.push({
-      hook,
-      ...(typeof hookRecord.title === 'string' ? { title: hookRecord.title } : {}),
-      ...(typeof hookRecord.mode === 'string' ? { mode: hookRecord.mode } : {}),
-      ...(typeof hookRecord.id === 'string' ? { id: hookRecord.id } : {}),
-    });
+    pushHookActions(hooks, hook, hookRecord);
   }
   return { hooks, lifecycleError };
 }
@@ -62,6 +99,7 @@ export interface ScopeLifecycleView {
   readonly lifecyclePreviews?: Partial<
     Record<WorkflowLifecyclePreviewKey, readonly LifecycleConfiguredAction[]>
   >;
+  readonly configuredHooks?: readonly LifecycleConfiguredAction[];
 }
 
 export function lifecycleFailureReason(result: LifecycleActionsQueryResult): string | undefined {
@@ -72,6 +110,18 @@ export function lifecycleFailureReason(result: LifecycleActionsQueryResult): str
 }
 
 export function lifecycleFailureFromCliError(error: unknown): string {
+  if (error && typeof error === 'object' && 'stdout' in error) {
+    const stdout = String((error as { stdout?: unknown }).stdout ?? '').trim();
+    if (stdout) {
+      try {
+        const parsed = parseLifecycleActionsJson(JSON.parse(stdout));
+        const fromPayload = lifecycleFailureReason(parsed);
+        if (fromPayload) return fromPayload;
+      } catch {
+        // fall through
+      }
+    }
+  }
   if (error && typeof error === 'object' && 'stderr' in error) {
     const stderr = String((error as { stderr?: unknown }).stderr ?? '').trim();
     if (stderr) return stderr;

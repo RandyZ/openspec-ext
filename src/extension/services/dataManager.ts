@@ -37,8 +37,10 @@ import {
   type OpenSpecWorkflowReadiness,
 } from './openspecWorkflowReadiness';
 import {
+  filterLifecycleHooks,
   lifecycleFailureFromCliError,
   lifecycleFailureReason,
+  lifecycleHooksForWorkflowAction,
   type ScopeLifecycleView,
 } from '../../shared/openspecLifecycle';
 import type { LifecycleActionsQueryResult } from '../../shared/openspecLifecycle';
@@ -1322,45 +1324,28 @@ export class DataManager {
     action: string,
     scope?: OpenSpecScope,
   ): Promise<LifecycleActionsQueryResult> {
-    return this.cliService.getLifecycleForWorkflowAction(action, scope);
+    const resolved = scope ?? this.resolveScope();
+    const cli = this.getScopedServices(resolved).cli;
+    return cli.getLifecycleForWorkflowAction(action, resolved);
   }
 
   async getScopeLifecycleView(scope?: OpenSpecScope): Promise<ScopeLifecycleView> {
     const resolved = scope ?? this.resolveScope();
+    const cli = this.getScopedServices(resolved).cli;
+    const full = await cli.getLifecycleActions(resolved);
+    const lifecycleError = lifecycleFailureReason(full);
     const keys = ['propose', 'apply', 'verify', 'archive'] as const;
-    const results: { key: (typeof keys)[number]; result: LifecycleActionsQueryResult }[] = [];
-    for (const key of keys) {
-      try {
-        results.push({
-          key,
-          result: await this.getLifecyclePreviewForAction(key, resolved),
-        });
-      } catch (error) {
-        logger.warn(`Failed lifecycle preview for ${key}`, error as Error);
-        results.push({
-          key,
-          result: {
-            hooks: [],
-            lifecycleError: lifecycleFailureFromCliError(error),
-            parseError: 'lifecycle-query-failed',
-          },
-        });
-      }
-    }
-    let lifecycleError: string | undefined;
     const lifecyclePreviews: ScopeLifecycleView['lifecyclePreviews'] = {};
-    for (const { key, result } of results) {
-      const reason = lifecycleFailureReason(result);
-      if (reason && !lifecycleError) {
-        lifecycleError = reason;
-      }
-      if (result.hooks.length > 0) {
-        lifecyclePreviews[key] = result.hooks;
+    for (const key of keys) {
+      const hooks = filterLifecycleHooks(full.hooks, lifecycleHooksForWorkflowAction(key));
+      if (hooks.length > 0) {
+        lifecyclePreviews[key] = hooks;
       }
     }
     return {
       ...(lifecycleError ? { lifecycleError } : {}),
       ...(Object.keys(lifecyclePreviews).length > 0 ? { lifecyclePreviews } : {}),
+      ...(full.hooks.length > 0 ? { configuredHooks: full.hooks } : {}),
     };
   }
 

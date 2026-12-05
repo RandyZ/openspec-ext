@@ -406,6 +406,22 @@ export async function handleWebviewMessage(
 
     case 'requestNewChange': {
       const { scope } = resolveScopeRoot(dataManager, message.scopeId, boundScope);
+      const rootPath = scope?.rootPath ?? dataManager.getWorkspaceRoot();
+      const readiness = await dataManager.getWorkflowReadiness(scope);
+      const lifecycle = await dataManager.getLifecyclePreviewForAction('propose', scope);
+      const guard = await assertWorkflowLaunchAllowed({
+        action: 'propose',
+        cliVersion: readiness.cliVersion,
+        workflowProfile: readiness.workflowProfile,
+        planningRootKnown: readiness.planningRootKnown,
+        scopeRootInWorkspace: isPathInWorkspaceFolders(rootPath),
+        lifecyclePreview: lifecycle.hooks,
+        lifecycleError: lifecycleFailureReason(lifecycle),
+      });
+      if (!guard.ok) {
+        void vscode.window.showWarningMessage(guard.userMessage);
+        break;
+      }
       const name = await vscode.window.showInputBox({
         prompt: t('command.enterName'),
         placeHolder: t('command.namePlaceholder'),
@@ -418,22 +434,6 @@ export async function handleWebviewMessage(
         },
       });
       if (name) {
-        const rootPath = scope?.rootPath ?? dataManager.getWorkspaceRoot();
-        const readiness = await dataManager.getWorkflowReadiness(scope);
-        const lifecycle = await dataManager.getLifecyclePreviewForAction('propose', scope);
-        const guard = await assertWorkflowLaunchAllowed({
-          action: 'propose',
-          cliVersion: readiness.cliVersion,
-          workflowProfile: readiness.workflowProfile,
-          planningRootKnown: readiness.planningRootKnown,
-          scopeRootInWorkspace: isPathInWorkspaceFolders(rootPath),
-          lifecyclePreview: lifecycle.hooks,
-          lifecycleError: lifecycleFailureReason(lifecycle),
-        });
-        if (!guard.ok) {
-          void vscode.window.showWarningMessage(guard.userMessage);
-          break;
-        }
         const launchResult = await launchWorkflowAgentCommand({
           action: 'propose',
           changeName: name,

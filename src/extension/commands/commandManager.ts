@@ -203,6 +203,23 @@ export class CommandManager {
    */
   private async handleNewChange(): Promise<void> {
     try {
+      const rootPath = this.dataManager.getWorkspaceRoot();
+      const readiness = await this.dataManager.getWorkflowReadiness();
+      const lifecycle = await this.dataManager.getLifecyclePreviewForAction('propose');
+      const guard = await assertWorkflowLaunchAllowed({
+        action: 'propose',
+        cliVersion: readiness.cliVersion,
+        workflowProfile: readiness.workflowProfile,
+        planningRootKnown: readiness.planningRootKnown,
+        scopeRootInWorkspace: isPathInWorkspaceFolders(rootPath),
+        lifecyclePreview: lifecycle.hooks,
+        lifecycleError: lifecycleFailureReason(lifecycle),
+      });
+      if (!guard.ok) {
+        void vscode.window.showWarningMessage(guard.userMessage);
+        return;
+      }
+
       const name = await vscode.window.showInputBox({
         prompt: t('command.enterName'),
         placeHolder: t('command.namePlaceholder'),
@@ -222,23 +239,6 @@ export class CommandManager {
       }
 
       logger.info(`Launching Propose workflow for change: ${name}`);
-
-      const rootPath = this.dataManager.getWorkspaceRoot();
-      const readiness = await this.dataManager.getWorkflowReadiness();
-      const lifecycle = await this.dataManager.getLifecyclePreviewForAction('propose');
-      const guard = await assertWorkflowLaunchAllowed({
-        action: 'propose',
-        cliVersion: readiness.cliVersion,
-        workflowProfile: readiness.workflowProfile,
-        planningRootKnown: readiness.planningRootKnown,
-        scopeRootInWorkspace: isPathInWorkspaceFolders(rootPath),
-        lifecyclePreview: lifecycle.hooks,
-        lifecycleError: lifecycleFailureReason(lifecycle),
-      });
-      if (!guard.ok) {
-        void vscode.window.showWarningMessage(guard.userMessage);
-        return;
-      }
 
       const launchResult = await launchWorkflowAgentCommand({
         action: 'propose',

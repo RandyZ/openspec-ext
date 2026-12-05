@@ -729,6 +729,7 @@ describe('DashboardViewProvider', () => {
         cliVersionSupported: true,
       }),
       getLifecyclePreviewForAction: vi.fn().mockResolvedValue({ hooks: [] }),
+      getScopeLifecycleView: vi.fn().mockResolvedValue({}),
       // Runtime default: the resolved CLI supports Worksets. Tests exercising
       // the unavailable-capability paths override this with worksets: false.
       getCapabilities: vi.fn().mockReturnValue({
@@ -3806,10 +3807,10 @@ describe('DashboardViewProvider', () => {
     refreshCallback?.(makeDashboardData({ changeName: 'legacy-b', lastRefresh: 2 }));
 
     resolvers[2]?.({ project: fixture.project, binding: fixture.binding, changes: [latest] });
-    await Promise.resolve();
+    await vi.runAllTimersAsync();
     resolvers[0]?.({ project: fixture.project, binding: fixture.binding, changes: [first] });
     resolvers[1]?.({ project: fixture.project, binding: fixture.binding, changes: [first] });
-    await Promise.resolve();
+    await vi.runAllTimersAsync();
 
     const sidebarMessages = postMessage.mock.calls
       .map(([message]) => message)

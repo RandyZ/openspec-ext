@@ -8,6 +8,10 @@ import type { FileChangeEvent } from '@extension/services/fileWatcher';
 import { TaskExecutorService } from '@extension/services/taskExecutorService';
 import type { ArchivedChangeInfo, ChangeInfo, SpecInfo } from '@extension/services/types';
 
+beforeEach(() => {
+  vi.spyOn(DataManager.prototype, 'getScopeLifecycleView').mockResolvedValue({});
+});
+
 vi.mock('vscode', () => ({
   Disposable: class {
     constructor(private readonly disposeFn: () => void) {}
@@ -94,6 +98,8 @@ function createManager() {
       showCliNotFoundError: vi.fn(),
       createChange: vi.fn().mockResolvedValue(undefined),
       getCliActivationDiagnostic: vi.fn().mockReturnValue(null),
+      getLifecycleActions: vi.fn().mockResolvedValue({ hooks: [] }),
+      getLifecycleForWorkflowAction: vi.fn().mockResolvedValue({ hooks: [] }),
       runJson: vi.fn().mockResolvedValue({ stores: [] }),
       getResolver: vi.fn().mockReturnValue({
         resolveRuntime: vi.fn().mockResolvedValue({ source: 'installed' }),
@@ -161,6 +167,8 @@ function makeDataManagerWithSuccessfulRefresh({ cacheService }: { cacheService: 
     },
     cliService: {
       getCliActivationDiagnostic: vi.fn().mockReturnValue(null),
+      getLifecycleActions: vi.fn().mockResolvedValue({ hooks: [] }),
+      getLifecycleForWorkflowAction: vi.fn().mockResolvedValue({ hooks: [] }),
       runJson: vi.fn().mockResolvedValue({}),
     },
   });

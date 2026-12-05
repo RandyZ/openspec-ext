@@ -22,6 +22,9 @@ import type { WorkflowLaunchConfigView } from '../utils/workflowLaunchLabels';
 import type { WorkflowActionReceipt } from '../../shared/changeWorkflow';
 import { resolveChangeBindingKey } from '../utils/changeBindingKey';
 import type { OpenSpecRootBinding, OpenSpecScopeView } from '../types/messages';
+import { WorkflowLifecycleBanner } from './WorkflowLifecycleBanner';
+import type { LifecycleConfiguredAction } from '../../shared/openspecLifecycle';
+import type { ScopeLifecycleView } from '../../shared/openspecLifecycle';
 import { ChangeScanRow } from './ChangeScanRow';
 import { DashboardRecommendedCard } from './DashboardRecommendedCard';
 import {
@@ -65,6 +68,9 @@ interface ChangesSectionProps {
   healthyActiveEmpty?: boolean;
   scope?: Pick<OpenSpecScopeView, 'workflowProfile'>;
   onLaunchOpenspec?: () => void;
+  lifecycleError?: string;
+  lifecyclePreviews?: ScopeLifecycleView['lifecyclePreviews'];
+  configuredLifecycleHooks?: readonly LifecycleConfiguredAction[];
 }
 
 function resolveEmptyMessage(
@@ -148,6 +154,9 @@ export const ChangesSection: React.FC<ChangesSectionProps> = ({
   healthyActiveEmpty = false,
   scope,
   onLaunchOpenspec,
+  lifecycleError,
+  lifecyclePreviews,
+  configuredLifecycleHooks,
 }) => {
   const [internalState, dispatch] = useReducer(
     changesViewReducer,
@@ -229,6 +238,16 @@ export const ChangesSection: React.FC<ChangesSectionProps> = ({
       data-responsive={layout === 'auto' ? 'true' : undefined}
       style={{ containerType: 'inline-size' } as React.CSSProperties}
     >
+      {scanHierarchy && (lifecycleError || lifecyclePreviews || configuredLifecycleHooks) && (
+        <div className="mb-3 shrink-0" data-testid="project-sidebar-lifecycle-banner">
+          <WorkflowLifecycleBanner
+            compact
+            lifecycleError={lifecycleError}
+            lifecyclePreviews={lifecyclePreviews}
+            configuredHooks={configuredLifecycleHooks}
+          />
+        </div>
+      )}
       {!scanHierarchy && !compact && layout === 'auto' && (
         <style>{`
           [data-changes-section][data-responsive] [data-layout="wide"] { display: none; }
