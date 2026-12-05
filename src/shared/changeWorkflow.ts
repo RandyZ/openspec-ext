@@ -136,7 +136,11 @@ export function resolveWorkflowActions(
       const syncOnly = context.hasDeltaSpecs && allow('sync')
         ? [action('sync', 'Sync Specs', 'secondary')]
         : [];
+      const recommended = allow('propose')
+        ? action('propose', 'Propose', 'primary')
+        : null;
       return empty({
+        recommended,
         available: syncOnly,
         attentionReasons: profile === 'core'
           ? [...attentionReasons, 'planning-requires-custom-skills']

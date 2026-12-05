@@ -18,6 +18,7 @@ import { ChangesSection } from './ChangesSection';
 import { SpecsSection } from './SpecsSection';
 import { CliActivationDiagnosticCard } from './CliActivationDiagnosticCard';
 import { ScopeBar } from './ScopeBar';
+import { WorkflowLifecycleBanner } from './WorkflowLifecycleBanner';
 import { StoresAndWorksetsPanel } from './StoresAndWorksetsPanel';
 import { WorksetsPage } from './WorksetsPage';
 import { WorksetProjectPicker } from './WorksetProjectPicker';
@@ -1015,6 +1016,15 @@ export const Dashboard: React.FC = () => {
               pendingCacheAction={pendingCacheAction}
               onCacheAction={handleCacheAction}
             />
+
+            {data.scope && (data.scope.lifecycleError || data.scope.lifecyclePreviews) && (
+              <div className="mb-3">
+                <WorkflowLifecycleBanner
+                  lifecycleError={data.scope.lifecycleError}
+                  lifecyclePreviews={data.scope.lifecyclePreviews}
+                />
+              </div>
+            )}
 
             {state.stale && activity.kind !== 'cached-refresh' && (
               <div

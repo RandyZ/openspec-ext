@@ -39,7 +39,9 @@ import {
   isOpenSpecVersionSupported,
 } from '../../shared/openspecVersion';
 import {
+  lifecycleFailureFromCliError,
   lifecycleHooksForWorkflowAction,
+  normalizeLifecycleQueryResult,
   parseLifecycleActionsJson,
   type LifecycleActionsQueryResult,
 } from '../../shared/openspecLifecycle';
@@ -573,7 +575,7 @@ export class OpenSpecCliService {
       const payload = await this.runJson(
         this.withStoreFlag(['lifecycle', 'actions', '--json'], scope),
       );
-      const parsed = parseLifecycleActionsJson(payload);
+      const parsed = normalizeLifecycleQueryResult(parseLifecycleActionsJson(payload));
       if (!hookFilter || hookFilter.length === 0) {
         return parsed;
       }
@@ -584,7 +586,11 @@ export class OpenSpecCliService {
       };
     } catch (error) {
       logger.warn('Failed to query lifecycle actions', error as Error);
-      return { hooks: [], parseError: 'lifecycle-query-failed' };
+      return normalizeLifecycleQueryResult({
+        hooks: [],
+        lifecycleError: lifecycleFailureFromCliError(error),
+        parseError: 'lifecycle-query-failed',
+      });
     }
   }
 

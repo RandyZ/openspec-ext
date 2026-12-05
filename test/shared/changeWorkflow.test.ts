@@ -108,11 +108,11 @@ describe('resolveWorkflowActions', () => {
     expect(invalid.highImpact).toEqual([]);
   });
 
-  it('does not offer continue/ff for core profile during planning', () => {
+  it('does not offer continue/ff for core profile during planning but recommends propose', () => {
     const result = resolveWorkflowActions(snapshot([
       artifact('specs', 'ready'),
     ]), corePlanningContext);
-    expect(result.recommended).toBeNull();
+    expect(result.recommended?.action).toBe('propose');
     expect(result.available).toEqual([]);
   });
 

@@ -42,6 +42,7 @@ import type { OpenSpecScope } from '../services/openspecScope';
 import { isPathInWorkspaceFolders } from '../utils/workspaceFolders';
 import { broadcastWorkflowActionReceipt } from '../services/workflowWebviewRegistry';
 import { disposeLaunchStatusBarAfterMinimum, processLaunchWorkflowAction } from './launchWorkflowAction';
+import { lifecycleFailureReason } from '../../shared/openspecLifecycle';
 import {
   createWorkflowRequestId,
   getWorkflowBindingKey,
@@ -427,7 +428,7 @@ export async function handleWebviewMessage(
           planningRootKnown: readiness.planningRootKnown,
           scopeRootInWorkspace: isPathInWorkspaceFolders(rootPath),
           lifecyclePreview: lifecycle.hooks,
-          lifecycleError: lifecycle.lifecycleError,
+          lifecycleError: lifecycleFailureReason(lifecycle),
         });
         if (!guard.ok) {
           void vscode.window.showWarningMessage(guard.userMessage);
@@ -1160,8 +1161,9 @@ export async function handleWebviewMessage(
 
     case 'launchWorkflowAction': {
       const action = message.action;
-      const changeName = message.changeName;
-      if (typeof changeName !== 'string' || !changeName.trim()) break;
+      const rawChangeName = message.changeName;
+      const changeName = typeof rawChangeName === 'string' ? rawChangeName.trim() : '';
+      if (action !== 'openspec' && !changeName) break;
       await processLaunchWorkflowAction({
         webview,
         dataManager,

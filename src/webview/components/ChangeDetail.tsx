@@ -58,7 +58,9 @@ import {
   shouldShowActiveTabLoadingForArtifactFetch,
 } from '../utils/changeDetailTasksFetch';
 import type { WorkflowActionReceipt } from '../../shared/changeWorkflow';
-import type { OpenSpecWorkflowProfile } from '../../shared/workflowActionPolicy';
+import type { OpenSpecScopeView } from '../types/messages';
+import { OpenSpecEnvironmentSummary } from './OpenSpecEnvironmentSummary';
+import { WorkflowLifecycleBanner } from './WorkflowLifecycleBanner';
 import { isChangeTaskProgressPatch } from '../../shared/changeTaskProgressPatch';
 import { changeTaskProgressPatchAppliesToPanel } from '../../shared/changeTaskProgressScope';
 
@@ -76,7 +78,7 @@ export interface ChangeDetailProps {
   scopeSource?: string;
   /** Scope id this panel was opened under; binds reads/writes to a store root. */
   scopeId?: string;
-  workflowProfile?: OpenSpecWorkflowProfile;
+  scopeView?: OpenSpecScopeView;
   /** Host-provided executor presentation (from setContext); avoids missing pre-mount postMessage. */
   initialExecutorPresentation?: ExecutorLaunchPresentation | null;
 }
@@ -158,7 +160,7 @@ export const ChangeDetail: React.FC<ChangeDetailProps> = ({
   planningRoot,
   scopeSource,
   scopeId,
-  workflowProfile,
+  scopeView,
   initialExecutorPresentation = null,
 }) => {
   const { postMessage, onMessage } = useVscode();
@@ -277,10 +279,10 @@ export const ChangeDetail: React.FC<ChangeDetailProps> = ({
         totalTasks,
         isArchived,
         hasDeltaSpecs: deltaSpecIds.length > 0,
-        ...(workflowProfile ? { workflowProfile } : {}),
+        ...(scopeView?.workflowProfile ? { workflowProfile: scopeView.workflowProfile } : {}),
       })
       : undefined,
-    [workflowSnapshot, completedTasks, totalTasks, isArchived, deltaSpecIds.length, workflowProfile]
+    [workflowSnapshot, completedTasks, totalTasks, isArchived, deltaSpecIds.length, scopeView?.workflowProfile]
   );
   const resolverAllowsArchiveNow = Boolean(
     resolvedWorkflowActions?.highImpact.some(
@@ -978,11 +980,21 @@ export const ChangeDetail: React.FC<ChangeDetailProps> = ({
                   ? t('detail.tasksProgressUnknown')
                   : getStatusSummary(existingArtifactIds, completedTasks, totalTasks, isArchived)}
           </div>
+          <OpenSpecEnvironmentSummary scope={scopeView} />
           {workflowSnapshot && (
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px]" style={{ color: 'var(--vscode-descriptionForeground)' }}>
               <span>{t('detail.schema', { schema: workflowSnapshot.schema })}</span>
               {projectLabel && <span>{t('detail.project', { project: projectLabel })}</span>}
               {planningRoot && <span>{t(scopeSource === 'store' ? 'detail.root.store' : 'detail.root.local', { root: planningRoot })}</span>}
+            </div>
+          )}
+          {scopeView && (scopeView.lifecycleError || scopeView.lifecyclePreviews) && (
+            <div className="mt-2 w-full">
+              <WorkflowLifecycleBanner
+                compact
+                lifecycleError={scopeView.lifecycleError}
+                lifecyclePreviews={scopeView.lifecyclePreviews}
+              />
             </div>
           )}
         </div>
@@ -1078,6 +1090,7 @@ export const ChangeDetail: React.FC<ChangeDetailProps> = ({
               pendingAction={verifyArchivePendingAction}
               workflowLaunchConfig={workflowLabelLaunchConfig}
               commandFormatRuntime={{ isCursorHost }}
+              scopeLifecycle={scopeView}
               onRun={(action) => handleLaunchWorkflow(action, 'verifyArchive')}
               onArchiveNow={handleArchiveNow}
             />

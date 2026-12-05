@@ -54,3 +54,49 @@ export function filterLifecycleHooks(
   const wanted = new Set(hookNames);
   return hooks.filter((hook) => wanted.has(hook.hook));
 }
+
+export type WorkflowLifecyclePreviewKey = 'propose' | 'apply' | 'verify' | 'archive';
+
+export interface ScopeLifecycleView {
+  readonly lifecycleError?: string;
+  readonly lifecyclePreviews?: Partial<
+    Record<WorkflowLifecyclePreviewKey, readonly LifecycleConfiguredAction[]>
+  >;
+}
+
+export function lifecycleFailureReason(result: LifecycleActionsQueryResult): string | undefined {
+  const explicit = result.lifecycleError?.trim();
+  if (explicit) return explicit;
+  const parse = result.parseError?.trim();
+  return parse || undefined;
+}
+
+export function lifecycleFailureFromCliError(error: unknown): string {
+  if (error && typeof error === 'object' && 'stderr' in error) {
+    const stderr = String((error as { stderr?: unknown }).stderr ?? '').trim();
+    if (stderr) return stderr;
+  }
+  if (error instanceof Error && error.message.trim()) {
+    return error.message.trim();
+  }
+  return 'lifecycle-query-failed';
+}
+
+export function normalizeLifecycleQueryResult(
+  result: LifecycleActionsQueryResult,
+): LifecycleActionsQueryResult {
+  const lifecycleError = lifecycleFailureReason(result);
+  if (!lifecycleError) return result;
+  return { ...result, lifecycleError };
+}
+
+export function formatLifecyclePreview(hooks: readonly LifecycleConfiguredAction[]): string {
+  if (hooks.length === 0) return '';
+  return hooks
+    .map((hook) => {
+      const title = hook.title?.trim() || hook.hook;
+      const mode = hook.mode ? ` (${hook.mode})` : '';
+      return `${title}${mode}`;
+    })
+    .join('; ');
+}

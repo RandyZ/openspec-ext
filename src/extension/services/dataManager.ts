@@ -36,6 +36,11 @@ import {
   resolveOpenSpecWorkflowReadiness,
   type OpenSpecWorkflowReadiness,
 } from './openspecWorkflowReadiness';
+import {
+  lifecycleFailureFromCliError,
+  lifecycleFailureReason,
+  type ScopeLifecycleView,
+} from '../../shared/openspecLifecycle';
 import type { LifecycleActionsQueryResult } from '../../shared/openspecLifecycle';
 
 export interface ScopeInfo {
@@ -50,6 +55,8 @@ export interface ScopeInfo {
   skillsScope?: 'project' | 'global' | 'unknown';
   cliVersion?: string;
   cliVersionSupported?: boolean;
+  lifecycleError?: string;
+  lifecyclePreviews?: ScopeLifecycleView['lifecyclePreviews'];
 }
 
 export interface ReferenceEntryView {
@@ -941,6 +948,9 @@ export class DataManager {
       const readiness = scope
         ? await this.getWorkflowReadiness(scope)
         : undefined;
+      const lifecycleView = scope
+        ? await this.getScopeLifecycleView(scope)
+        : undefined;
       const scopeInfo: ScopeInfo | undefined = scope
         ? {
             id: scope.id,
@@ -954,6 +964,8 @@ export class DataManager {
             skillsScope: readiness?.skillsScope,
             cliVersion: readiness?.cliVersion,
             cliVersionSupported: readiness?.cliVersionSupported,
+            lifecycleError: lifecycleView?.lifecycleError,
+            lifecyclePreviews: lifecycleView?.lifecyclePreviews,
           }
         : undefined;
 
@@ -1311,6 +1323,45 @@ export class DataManager {
     scope?: OpenSpecScope,
   ): Promise<LifecycleActionsQueryResult> {
     return this.cliService.getLifecycleForWorkflowAction(action, scope);
+  }
+
+  async getScopeLifecycleView(scope?: OpenSpecScope): Promise<ScopeLifecycleView> {
+    const resolved = scope ?? this.resolveScope();
+    const keys = ['propose', 'apply', 'verify', 'archive'] as const;
+    const results: { key: (typeof keys)[number]; result: LifecycleActionsQueryResult }[] = [];
+    for (const key of keys) {
+      try {
+        results.push({
+          key,
+          result: await this.getLifecyclePreviewForAction(key, resolved),
+        });
+      } catch (error) {
+        logger.warn(`Failed lifecycle preview for ${key}`, error as Error);
+        results.push({
+          key,
+          result: {
+            hooks: [],
+            lifecycleError: lifecycleFailureFromCliError(error),
+            parseError: 'lifecycle-query-failed',
+          },
+        });
+      }
+    }
+    let lifecycleError: string | undefined;
+    const lifecyclePreviews: ScopeLifecycleView['lifecyclePreviews'] = {};
+    for (const { key, result } of results) {
+      const reason = lifecycleFailureReason(result);
+      if (reason && !lifecycleError) {
+        lifecycleError = reason;
+      }
+      if (result.hooks.length > 0) {
+        lifecyclePreviews[key] = result.hooks;
+      }
+    }
+    return {
+      ...(lifecycleError ? { lifecycleError } : {}),
+      ...(Object.keys(lifecyclePreviews).length > 0 ? { lifecyclePreviews } : {}),
+    };
   }
 
   private async pathHasOpenSpecConfig(rootPath: string): Promise<boolean> {

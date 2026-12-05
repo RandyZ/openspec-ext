@@ -13,6 +13,7 @@ import {
 import { isPathInWorkspaceFolders } from '../utils/workspaceFolders';
 import { assertWorkflowLaunchAllowed } from '../services/workflowLaunchGuards';
 import { broadcastWorkflowActionReceipt } from '../services/workflowWebviewRegistry';
+import { lifecycleFailureReason } from '../../shared/openspecLifecycle';
 import type { OpenSpecScope } from '../services/openspecScope';
 import {
   createWorkflowRequestId,
@@ -136,6 +137,8 @@ export async function processLaunchWorkflowAction(
     scopeId,
   } = request;
 
+  const isScopeRouter = action === 'openspec' && !changeName.trim();
+
   const launchStartedAt = Date.now();
   const logWorkflowTiming = (phase: string, detail?: string) => {
     logger.info(
@@ -217,7 +220,8 @@ export async function processLaunchWorkflowAction(
       }
     }
     if (
-      expectedBindingKey === undefined
+      !isScopeRouter
+      && expectedBindingKey === undefined
       && typeof snapshotReader.getChangeWorkflowSnapshot === 'function'
     ) {
       try {
@@ -248,7 +252,7 @@ export async function processLaunchWorkflowAction(
     receiptBindingKeyForPost = request.bindingKey ?? expectedBindingKey ?? 'legacy';
     retryParams.bindingKey = receiptBindingKeyForPost;
 
-    if (correlated && (!request.requestId || !request.bindingKey)) {
+    if (!isScopeRouter && correlated && (!request.requestId || !request.bindingKey)) {
       postLaunchValidationFailure(
         webview,
         {
@@ -265,7 +269,7 @@ export async function processLaunchWorkflowAction(
       );
       return;
     }
-    if (request.bindingKey && expectedBindingKey && request.bindingKey !== expectedBindingKey) {
+    if (!isScopeRouter && request.bindingKey && expectedBindingKey && request.bindingKey !== expectedBindingKey) {
       postLaunchValidationFailure(
         webview,
         {
@@ -294,7 +298,7 @@ export async function processLaunchWorkflowAction(
       planningRootKnown: readiness.planningRootKnown,
       scopeRootInWorkspace: isPathInWorkspaceFolders(scopeRootPath),
       lifecyclePreview: lifecycle.hooks,
-      lifecycleError: lifecycle.lifecycleError,
+      lifecycleError: lifecycleFailureReason(lifecycle),
     });
     if (!launchGuard.ok) {
       if (correlated) {

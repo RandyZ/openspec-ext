@@ -204,7 +204,7 @@
   "verifyArchive.verifyChatHint": "Prefills {command} in Chat (press Enter to send).",
   "verifyArchive.archiveChatHint": "Prefills {command} in Chat (confirm before sending).",
   "verifyArchive.descriptionChatAdapter": "Verify and Archive use the same Chat path as Apply and Continue (e.g. {verifyCommand}, {archiveCommand}).",
-  "verifyArchive.verifyTitle": "Verify & Validate",
+  "verifyArchive.verifyTitle": "Verify implementation",
   "verifyArchive.archiveTitle": "Archive",
   "verifyArchive.runVerify": "Run Verify",
   "verifyArchive.runArchive": "Run Archive",

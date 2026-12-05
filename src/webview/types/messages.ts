@@ -278,6 +278,13 @@ export interface OpenSpecScopeView {
   skillsScope?: 'project' | 'global' | 'unknown';
   cliVersion?: string;
   cliVersionSupported?: boolean;
+  lifecycleError?: string;
+  lifecyclePreviews?: Partial<
+    Record<
+      'propose' | 'apply' | 'verify' | 'archive',
+      { hook: string; title?: string; mode?: string; id?: string }[]
+    >
+  >;
 }
 
 export interface ReferenceIndexEntryView {

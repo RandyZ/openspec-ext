@@ -10,20 +10,14 @@ import {
   canLaunchWorkflowActionForProfile,
   type OpenSpecWorkflowProfile,
 } from '../../shared/workflowActionPolicy';
-import type { LifecycleConfiguredAction } from '../../shared/openspecLifecycle';
+import {
+  formatLifecyclePreview,
+  type LifecycleConfiguredAction,
+} from '../../shared/openspecLifecycle';
 
 const OPENSPEC_SKILL_INSTALL_HINT = 'Run `openspec update` after upgrading the CLI, or install missing skills with the OpenSpec CLI.';
 
-export function formatLifecyclePreview(hooks: readonly LifecycleConfiguredAction[]): string {
-  if (hooks.length === 0) return '';
-  return hooks
-    .map((hook) => {
-      const title = hook.title?.trim() || hook.hook;
-      const mode = hook.mode ? ` (${hook.mode})` : '';
-      return `${title}${mode}`;
-    })
-    .join('; ');
-}
+export { formatLifecyclePreview };
 
 export async function assertWorkflowLaunchAllowed(params: {
   action: WorkflowAction;

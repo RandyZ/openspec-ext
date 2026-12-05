@@ -10,6 +10,7 @@ import { launchWorkflowAgentCommand } from '../services/workflowAgentLaunch';
 import { assertWorkflowLaunchAllowed } from '../services/workflowLaunchGuards';
 import { isPathInWorkspaceFolders } from '../utils/workspaceFolders';
 import { buildWorkflowCommand } from '../../shared/workflowCommand';
+import { lifecycleFailureReason } from '../../shared/openspecLifecycle';
 
 export class CommandManager {
   constructor(
@@ -232,7 +233,7 @@ export class CommandManager {
         planningRootKnown: readiness.planningRootKnown,
         scopeRootInWorkspace: isPathInWorkspaceFolders(rootPath),
         lifecyclePreview: lifecycle.hooks,
-        lifecycleError: lifecycle.lifecycleError,
+        lifecycleError: lifecycleFailureReason(lifecycle),
       });
       if (!guard.ok) {
         void vscode.window.showWarningMessage(guard.userMessage);

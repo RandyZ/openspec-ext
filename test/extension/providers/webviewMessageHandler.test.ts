@@ -276,6 +276,42 @@ describe('handleWebviewMessage toggleTask', () => {
     expect(adapterFillChat).not.toHaveBeenCalled();
   });
 
+  it('launches openspec router without a change name', async () => {
+    const dataManager = {
+      getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
+    };
+    const webview = { postMessage: vi.fn() };
+
+    await handleWebviewMessage(
+      { type: 'launchWorkflowAction', action: 'openspec', changeName: '' },
+      webview as any,
+      dataManager as any,
+    );
+
+    expect(launchWorkflowAgentCommand).toHaveBeenCalledWith({
+      action: 'openspec',
+      changeName: '',
+      workspaceRoot: '/workspace',
+    });
+  });
+
+  it('ignores launchWorkflowAction with empty change name for change-scoped actions', async () => {
+    const dataManager = {
+      getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),
+      ...workflowLaunchReadinessFields,
+    };
+    const webview = { postMessage: vi.fn() };
+
+    await handleWebviewMessage(
+      { type: 'launchWorkflowAction', action: 'apply', changeName: '' },
+      webview as any,
+      dataManager as any,
+    );
+
+    expect(launchWorkflowAgentCommand).not.toHaveBeenCalled();
+  });
+
   it('copies an archive workflow command for launchWorkflowAction by default', async () => {
     const dataManager = {
       getWorkspaceRoot: vi.fn().mockReturnValue('/workspace'),

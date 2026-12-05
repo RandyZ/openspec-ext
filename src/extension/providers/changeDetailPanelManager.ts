@@ -108,27 +108,44 @@ export class ChangeDetailPanelManager {
       : this.resolveScope(options?.scopeId);
   }
 
-  private toScopeView(
+  private async buildScopeViewForDetail(
     scope: OpenSpecScope | undefined,
-    workflowProfile?: 'core' | 'custom' | 'unknown',
-  ): {
+  ): Promise<{
     id: string;
     label: string;
     source: string;
     rootPath: string;
     storeId?: string;
+    runtimeSource: 'installed' | 'customPath' | 'localSource';
     workflowProfile?: 'core' | 'custom' | 'unknown';
-  } | undefined {
-    return scope
-      ? {
-        id: scope.id,
-        label: scope.label,
-        source: scope.source,
-        rootPath: scope.rootPath,
-        storeId: scope.storeId,
-        ...(workflowProfile ? { workflowProfile } : {}),
-      }
-      : undefined;
+    skillsScope?: 'project' | 'global' | 'unknown';
+    cliVersion?: string;
+    cliVersionSupported?: boolean;
+    lifecycleError?: string;
+    lifecyclePreviews?: {
+      propose?: { hook: string; title?: string; mode?: string }[];
+      apply?: { hook: string; title?: string; mode?: string }[];
+      verify?: { hook: string; title?: string; mode?: string }[];
+      archive?: { hook: string; title?: string; mode?: string }[];
+    };
+  } | undefined> {
+    if (!scope) return undefined;
+    const readiness = await this.dataManager.getWorkflowReadiness(scope);
+    const lifecycleView = await this.dataManager.getScopeLifecycleView(scope);
+    return {
+      id: scope.id,
+      label: scope.label,
+      source: scope.source,
+      rootPath: scope.rootPath,
+      storeId: scope.storeId,
+      runtimeSource: scope.runtimeSource,
+      workflowProfile: readiness.workflowProfile,
+      skillsScope: readiness.skillsScope,
+      cliVersion: readiness.cliVersion,
+      cliVersionSupported: readiness.cliVersionSupported,
+      lifecycleError: lifecycleView.lifecycleError,
+      lifecyclePreviews: lifecycleView.lifecyclePreviews,
+    };
   }
 
   private async getExistingArtifactIds(
@@ -255,14 +272,12 @@ export class ChangeDetailPanelManager {
   }> {
     const debug = vscode.workspace.getConfiguration('openspec').get<boolean>('debug') ?? false;
     const scope = this.resolveScopeForOptions(options);
-    let workflowProfile: 'core' | 'custom' | 'unknown' | undefined;
+    let scopeView: Awaited<ReturnType<ChangeDetailPanelManager['buildScopeViewForDetail']>>;
     try {
-      const readiness = await this.dataManager.getWorkflowReadiness(scope);
-      workflowProfile = readiness.workflowProfile;
+      scopeView = await this.buildScopeViewForDetail(scope);
     } catch {
-      workflowProfile = undefined;
+      scopeView = undefined;
     }
-    const scopeView = this.toScopeView(scope, workflowProfile);
     let executorLaunchPresentation: ExecutorLaunchPresentation | undefined;
     try {
       executorLaunchPresentation = await createExecutorLaunchPresentation(this.dataManager);
