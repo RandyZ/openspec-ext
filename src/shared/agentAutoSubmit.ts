@@ -9,6 +9,7 @@ export type AgentAutoSubmitMode = 'never' | 'readOnly' | 'always';
 export const READ_ONLY_WORKFLOW_ACTIONS = new Set<WorkflowAction>([
   'explore',
   'verify',
+  'openspec',
 ]);
 
 export function isReadOnlyWorkflowAction(action: WorkflowAction): boolean {

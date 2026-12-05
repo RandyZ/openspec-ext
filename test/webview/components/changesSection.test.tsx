@@ -559,14 +559,24 @@ describe('Project Sidebar workflow failure tooltips', () => {
         changeName: 'apply-a',
         schema: 'custom',
         bindingKey: bindingKey,
-        artifacts: [{
-          id: 'proposal',
-          status: 'ready',
-          requires: [],
-          missingDeps: [],
-          outputPath: 'proposal.md',
-          existingOutputPaths: ['proposal.md'],
-        }],
+        artifacts: [
+          {
+            id: 'proposal',
+            status: 'done',
+            requires: [],
+            missingDeps: [],
+            outputPath: 'proposal.md',
+            existingOutputPaths: ['proposal.md'],
+          },
+          {
+            id: 'tasks',
+            status: 'done',
+            requires: [],
+            missingDeps: [],
+            outputPath: 'tasks.md',
+            existingOutputPaths: ['tasks.md'],
+          },
+        ],
       },
     });
     const html = renderSection({

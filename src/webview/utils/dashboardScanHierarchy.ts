@@ -4,7 +4,7 @@ import {
   type ResolvedWorkflowAction,
   type WorkflowActionReceipt,
 } from '../../shared/changeWorkflow';
-import type { ChangeInfo } from '../types/messages';
+import type { ChangeInfo, OpenSpecScopeView } from '../types/messages';
 import { t } from '../../i18n';
 import {
   type DashboardPriorityGroupKey,
@@ -20,8 +20,9 @@ export type ScanHierarchyFocus = {
 export function selectScanHierarchyFocus(
   changes: readonly ChangeInfo[],
   receipts: readonly WorkflowActionReceipt[] = [],
+  scope?: Pick<OpenSpecScopeView, 'workflowProfile'>,
 ): ScanHierarchyFocus | null {
-  const priorities = getDashboardPriorityChanges(changes, receipts);
+  const priorities = getDashboardPriorityChanges(changes, receipts, scope);
   if (priorities.needsAttention[0]) {
     return { change: priorities.needsAttention[0], bucket: 'needs-attention' };
   }
@@ -59,13 +60,14 @@ export function getScanHierarchyStatusLabel(change: ChangeInfo): string {
 export function resolveRecommendedPrimaryAction(
   change: ChangeInfo,
   bucket: DashboardPriorityGroupKey,
+  scope?: Pick<OpenSpecScopeView, 'workflowProfile'>,
 ): ResolvedWorkflowAction | { kind: 'review' } | null {
   if (bucket === 'needs-attention') {
     return { kind: 'review' };
   }
   const snapshot = change.workflowSnapshot;
   if (!snapshot) return null;
-  const resolved = resolveWorkflowActions(snapshot, changeWorkflowResolutionContext(change));
+  const resolved = resolveWorkflowActions(snapshot, changeWorkflowResolutionContext(change, { scope }));
   if (bucket === 'ready-to-verify') {
     return resolved.recommended?.action === 'verify'
       ? resolved.recommended
@@ -78,10 +80,11 @@ export function resolveRecommendedSecondaryAction(
   change: ChangeInfo,
   bucket: DashboardPriorityGroupKey,
   primary: ResolvedWorkflowAction | { kind: 'review' } | null,
+  scope?: Pick<OpenSpecScopeView, 'workflowProfile'>,
 ): ResolvedWorkflowAction | null {
   const snapshot = change.workflowSnapshot;
   if (!snapshot) return null;
-  const resolved = resolveWorkflowActions(snapshot, changeWorkflowResolutionContext(change));
+  const resolved = resolveWorkflowActions(snapshot, changeWorkflowResolutionContext(change, { scope }));
   const candidates = [
     ...(resolved.recommended ? [resolved.recommended] : []),
     ...resolved.available,

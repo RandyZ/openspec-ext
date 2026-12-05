@@ -214,6 +214,10 @@ export interface ProjectSidebarWorkspaceData {
    * in legacy cached payloads and is treated as available by the webview.
    */
   readonly worksetCapabilityAvailable?: boolean;
+  /** Read-only lifecycle preview for the project planning root (before workflow launch). */
+  readonly lifecycleError?: string;
+  readonly lifecyclePreviews?: import('../../shared/openspecLifecycle').ScopeLifecycleView['lifecyclePreviews'];
+  readonly configuredLifecycleHooks?: readonly import('../../shared/openspecLifecycle').LifecycleConfiguredAction[];
 }
 
 export interface ArtifactStatus {
@@ -262,17 +266,35 @@ export interface ChangeMetadata {
   [key: string]: unknown;
 }
 
+export interface ValidationIssue {
+  level: string;
+  path: string;
+  message: string;
+}
+
+export interface ValidationReportItem {
+  id: string;
+  type: string;
+  valid: boolean;
+  issues: ValidationIssue[];
+}
+
 export interface ValidationResult {
   valid: boolean;
   errors: string[];
   warnings: string[];
+  items?: ValidationReportItem[];
+  summary?: unknown;
+  version?: string;
+  root?: unknown;
 }
 
 export class OpenSpecCliError extends Error {
   constructor(
     message: string,
     public exitCode: number,
-    public stderr: string
+    public stderr: string,
+    public stdout = ''
   ) {
     super(message);
     this.name = 'OpenSpecCliError';

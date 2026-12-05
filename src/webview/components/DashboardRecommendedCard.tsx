@@ -12,12 +12,13 @@ import {
   type WorkflowLaunchConfigView,
 } from '../utils/workflowLaunchLabels';
 import { resolveChangeBindingKey } from '../utils/changeBindingKey';
-import type { OpenSpecRootBinding } from '../types/messages';
+import type { OpenSpecRootBinding, OpenSpecScopeView } from '../types/messages';
 import { routeDashboardPriorityAction } from '../utils/dashboardPriorityChanges';
 import type { WorkflowAction } from '../../shared/workflowCommand';
 
 export interface DashboardRecommendedCardProps {
   focus: ScanHierarchyFocus;
+  scope?: Pick<OpenSpecScopeView, 'workflowProfile'>;
   workflowLaunchConfig?: WorkflowLaunchConfigView | null;
   workflowLaunchPendingKeys?: ReadonlySet<string>;
   projectBinding?: OpenSpecRootBinding | null;
@@ -27,6 +28,7 @@ export interface DashboardRecommendedCardProps {
 
 export const DashboardRecommendedCard: React.FC<DashboardRecommendedCardProps> = ({
   focus,
+  scope,
   workflowLaunchConfig,
   workflowLaunchPendingKeys,
   projectBinding,
@@ -35,8 +37,8 @@ export const DashboardRecommendedCard: React.FC<DashboardRecommendedCardProps> =
 }) => {
   const { change, bucket } = focus;
   const statusLabel = getScanHierarchyStatusLabel(change);
-  const primary = resolveRecommendedPrimaryAction(change, bucket);
-  const secondary = resolveRecommendedSecondaryAction(change, bucket, primary);
+  const primary = resolveRecommendedPrimaryAction(change, bucket, scope);
+  const secondary = resolveRecommendedSecondaryAction(change, bucket, primary, scope);
   const bindingKey = resolveChangeBindingKey(change, projectBinding);
   const pendingKey = `${change.name}\u0000${bindingKey ?? ''}`;
   const isLaunchPending = workflowLaunchPendingKeys?.has(pendingKey) === true;
@@ -61,7 +63,7 @@ export const DashboardRecommendedCard: React.FC<DashboardRecommendedCardProps> =
       onOpenChange(change.name);
       return;
     }
-    routeDashboardPriorityAction(change, bucket, {
+    routeDashboardPriorityAction(change, bucket, scope, {
       onOpenChange,
       onLaunchWorkflow,
     });

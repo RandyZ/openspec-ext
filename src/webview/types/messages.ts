@@ -1,4 +1,5 @@
 import type { WorkflowAction, WorkflowCommandTarget } from '../../shared/workflowCommand';
+import type { ScopeLifecycleView } from '../../shared/openspecLifecycle';
 import { createWorkflowRequestId } from '../../shared/changeWorkflow';
 import type { WorkflowLaunchConfigView } from '../../shared/workflowLaunchConfig';
 import type {
@@ -274,6 +275,12 @@ export interface OpenSpecScopeView {
     worksets: boolean;
     diagnostics: { code: string; message: string; severity: 'info' | 'warning' | 'error' }[];
   };
+  workflowProfile?: 'core' | 'custom' | 'unknown';
+  skillsScope?: 'project' | 'global' | 'unknown';
+  cliVersion?: string;
+  cliVersionSupported?: boolean;
+  lifecycleError?: string;
+  lifecyclePreviews?: ScopeLifecycleView['lifecyclePreviews'];
 }
 
 export interface ReferenceIndexEntryView {

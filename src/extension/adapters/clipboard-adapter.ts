@@ -1,12 +1,17 @@
 import * as vscode from 'vscode';
 import type { IAgentExecutorAdapter, TaskExecuteRequest, TaskExecuteResult } from '../services/agentExecutor.types';
 import { t } from '../../i18n';
+import { buildWorkflowCommand } from '../../shared/workflowCommand';
 
 const ADAPTER_ID = 'clipboard';
 const DISPLAY_NAME = 'Clipboard (copy to clipboard)';
 
 function buildPromptText(request: TaskExecuteRequest): string {
-  return `/opsx:apply ${request.changeName}`;
+  return buildWorkflowCommand({
+    action: 'apply',
+    changeName: request.changeName,
+    target: 'clipboard',
+  });
 }
 
 export const clipboardAdapter: IAgentExecutorAdapter = {

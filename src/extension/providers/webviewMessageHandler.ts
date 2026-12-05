@@ -17,6 +17,7 @@ import { buildWorkflowLaunchPayload } from '../../shared/workflowCommand';
 import type { WorkflowAction } from '../../shared/workflowCommand';
 import { getWorkflowLaunchConfigViewForUi } from '../services/workflowLaunchConfig';
 import { launchWorkflowAgentCommand } from '../services/workflowAgentLaunch';
+import { assertWorkflowLaunchAllowed } from '../services/workflowLaunchGuards';
 import { postExecutorLaunchPresentationFromHost } from '../services/executorLaunchPresentation';
 import {
   InteractiveAgentTerminalManager,
@@ -41,6 +42,7 @@ import type { OpenSpecScope } from '../services/openspecScope';
 import { isPathInWorkspaceFolders } from '../utils/workspaceFolders';
 import { broadcastWorkflowActionReceipt } from '../services/workflowWebviewRegistry';
 import { disposeLaunchStatusBarAfterMinimum, processLaunchWorkflowAction } from './launchWorkflowAction';
+import { lifecycleFailureReason } from '../../shared/openspecLifecycle';
 import {
   createWorkflowRequestId,
   getWorkflowBindingKey,
@@ -404,6 +406,22 @@ export async function handleWebviewMessage(
 
     case 'requestNewChange': {
       const { scope } = resolveScopeRoot(dataManager, message.scopeId, boundScope);
+      const rootPath = scope?.rootPath ?? dataManager.getWorkspaceRoot();
+      const readiness = await dataManager.getWorkflowReadiness(scope);
+      const lifecycle = await dataManager.getLifecyclePreviewForAction('propose', scope);
+      const guard = await assertWorkflowLaunchAllowed({
+        action: 'propose',
+        cliVersion: readiness.cliVersion,
+        workflowProfile: readiness.workflowProfile,
+        planningRootKnown: readiness.planningRootKnown,
+        scopeRootInWorkspace: isPathInWorkspaceFolders(rootPath),
+        lifecyclePreview: lifecycle.hooks,
+        lifecycleError: lifecycleFailureReason(lifecycle),
+      });
+      if (!guard.ok) {
+        void vscode.window.showWarningMessage(guard.userMessage);
+        break;
+      }
       const name = await vscode.window.showInputBox({
         prompt: t('command.enterName'),
         placeHolder: t('command.namePlaceholder'),
@@ -416,8 +434,16 @@ export async function handleWebviewMessage(
         },
       });
       if (name) {
-        await dataManager.createChange(name, scope);
-        vscode.window.showInformationMessage(t('command.created', { name }));
+        const launchResult = await launchWorkflowAgentCommand({
+          action: 'propose',
+          changeName: name,
+          workspaceRoot: rootPath,
+        });
+        if (launchResult.success) {
+          vscode.window.showInformationMessage(t('workflow.proposeLaunched', { name }));
+        } else if (launchResult.message) {
+          void vscode.window.showWarningMessage(launchResult.message);
+        }
         const newData = await dataManager.getDashboardData();
         webview.postMessage({ type: 'dashboardData', data: newData, debug: getDebug() });
       }
@@ -1135,8 +1161,9 @@ export async function handleWebviewMessage(
 
     case 'launchWorkflowAction': {
       const action = message.action;
-      const changeName = message.changeName;
-      if (typeof changeName !== 'string' || !changeName.trim()) break;
+      const rawChangeName = message.changeName;
+      const changeName = typeof rawChangeName === 'string' ? rawChangeName.trim() : '';
+      if (action !== 'openspec' && !changeName) break;
       await processLaunchWorkflowAction({
         webview,
         dataManager,

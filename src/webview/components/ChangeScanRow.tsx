@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ChangeInfo } from '../types/messages';
+import type { OpenSpecWorkflowProfile } from '../../shared/workflowActionPolicy';
 import { localizeWorkflowActionDisplayLabel } from '../utils/workflowLaunchLabels';
 import { resolveWorkflowActions } from '../../shared/changeWorkflow';
 import { changeWorkflowResolutionContext } from '../utils/changeWorkflowResolutionContext';
@@ -10,16 +11,21 @@ export interface ChangeScanRowProps {
   change: ChangeInfo;
   highlighted?: boolean;
   onOpen?: (changeName: string) => void;
+  workflowProfile?: OpenSpecWorkflowProfile;
 }
 
 export const ChangeScanRow: React.FC<ChangeScanRowProps> = ({
   change,
   highlighted = false,
   onOpen,
+  workflowProfile,
 }) => {
   const statusLabel = getScanHierarchyStatusLabel(change);
   const resolved = change.workflowSnapshot
-    ? resolveWorkflowActions(change.workflowSnapshot, changeWorkflowResolutionContext(change))
+    ? resolveWorkflowActions(
+      change.workflowSnapshot,
+      changeWorkflowResolutionContext(change, { workflowProfile }),
+    )
     : undefined;
   const metaHint = change.attention?.required === true && resolved?.recommended
     ? localizeWorkflowActionDisplayLabel(resolved.recommended.label).toLowerCase()

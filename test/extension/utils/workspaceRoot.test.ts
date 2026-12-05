@@ -133,7 +133,7 @@ describe('getOpenSpecWorkspaceRoot', () => {
     await expect(getOpenSpecWorkspaceRoot()).resolves.toBe('/work/app');
   });
 
-  it('preserves the first-folder fallback when no config exists', async () => {
+  it('returns null when no folder has openspec/config.yaml', async () => {
     const { workspace } = await import('vscode');
     const { getOpenSpecWorkspaceRoot } = await import('@extension/utils/workspaceRoot');
     workspace.workspaceFolders = [
@@ -141,6 +141,6 @@ describe('getOpenSpecWorkspaceRoot', () => {
     ];
     (workspace.fs.stat as any).mockRejectedValue(new Error('ENOENT'));
 
-    await expect(getOpenSpecWorkspaceRoot()).resolves.toBe('/work/app');
+    await expect(getOpenSpecWorkspaceRoot()).resolves.toBeNull();
   });
 });

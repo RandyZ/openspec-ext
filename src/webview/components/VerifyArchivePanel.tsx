@@ -8,6 +8,8 @@ import {
   type WorkflowCommandFormatRuntime,
   type WorkflowLaunchConfigView,
 } from '../utils/workflowLaunchLabels';
+import { WorkflowLifecycleBanner } from './WorkflowLifecycleBanner';
+import type { OpenSpecScopeView } from '../types/messages';
 
 export interface VerifyArchivePanelProps {
   changeName: string;
@@ -18,6 +20,7 @@ export interface VerifyArchivePanelProps {
   pendingAction?: InteractiveWorkflowAction | null;
   workflowLaunchConfig?: WorkflowLaunchConfigView | null;
   commandFormatRuntime?: WorkflowCommandFormatRuntime;
+  scopeLifecycle?: Pick<OpenSpecScopeView, 'lifecycleError' | 'lifecyclePreviews'>;
   onRun: (action: InteractiveWorkflowAction) => void;
   onArchiveNow?: () => void;
 }
@@ -65,15 +68,23 @@ export const VerifyArchivePanel: React.FC<VerifyArchivePanelProps> = ({
   pendingAction,
   workflowLaunchConfig,
   commandFormatRuntime,
+  scopeLifecycle,
   onRun,
   onArchiveNow,
 }) => {
+  const lifecycleBlocked = Boolean(scopeLifecycle?.lifecycleError?.trim());
   const directArchiveDisabledReason = tasksProgressError
     ?? archiveNowDisabledReason
     ?? (isArchived ? t('verifyArchive.archiveDisabledArchived') : t('verifyArchive.archiveDisabledIncomplete'));
 
   return (
     <div className="flex flex-col gap-4">
+      {scopeLifecycle && (scopeLifecycle.lifecycleError || scopeLifecycle.lifecyclePreviews) && (
+        <WorkflowLifecycleBanner
+          lifecycleError={scopeLifecycle.lifecycleError}
+          lifecyclePreviews={scopeLifecycle.lifecyclePreviews}
+        />
+      )}
       {tasksProgressError && (
         <div
           role="alert"
@@ -94,7 +105,8 @@ export const VerifyArchivePanel: React.FC<VerifyArchivePanelProps> = ({
       <WorkflowActionCard
         action="verify"
         changeName={changeName}
-        disabled={false}
+        disabled={lifecycleBlocked}
+        disabledMessage={lifecycleBlocked ? scopeLifecycle?.lifecycleError : undefined}
         launching={pendingAction === 'verify'}
         workflowLaunchConfig={workflowLaunchConfig}
         commandFormatRuntime={commandFormatRuntime}
@@ -104,11 +116,15 @@ export const VerifyArchivePanel: React.FC<VerifyArchivePanelProps> = ({
       <WorkflowActionCard
         action="archive"
         changeName={changeName}
-        disabled={isArchived}
+        disabled={isArchived || lifecycleBlocked}
+        disabledMessage={
+          lifecycleBlocked
+            ? scopeLifecycle?.lifecycleError
+            : (isArchived ? t('verifyArchive.archiveDisabledArchived') : undefined)
+        }
         launching={pendingAction === 'archive'}
         workflowLaunchConfig={workflowLaunchConfig}
         commandFormatRuntime={commandFormatRuntime}
-        disabledMessage={isArchived ? t('verifyArchive.archiveDisabledArchived') : undefined}
         onRun={onRun}
       />
 

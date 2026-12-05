@@ -1,8 +1,10 @@
 /**
- * Workflow-layer handler: produces the prompt for an opsx command.
+ * Workflow-layer handler: produces the prompt for a modern OpenSpec skill command.
  * OpenSpec skills are self-contained — they read context files, tasks,
  * and instructions via CLI. The prompt only needs command + change name.
  */
+
+import { buildWorkflowCommand } from '../../shared/workflowCommand';
 
 export type FlowType = 'apply';
 
@@ -13,11 +15,16 @@ export interface GetPromptForFlowParams {
   taskText?: string;
   contextFiles?: string[];
   workspaceRoot: string;
+  commandTarget?: Parameters<typeof buildWorkflowCommand>[0]['target'];
 }
 
 export async function getPromptForFlow(
   params: GetPromptForFlowParams,
-  _cliService: unknown
+  _cliService: unknown,
 ): Promise<string> {
-  return `/opsx:apply ${params.changeName}`;
+  return buildWorkflowCommand({
+    action: params.flow,
+    changeName: params.changeName,
+    target: params.commandTarget ?? 'generic',
+  });
 }

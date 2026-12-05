@@ -662,6 +662,25 @@ describe('OpenSpecCliService', () => {
       expect(result.warnings).toEqual(['design.md: missing section']);
     });
 
+    it('parses OpenSpec 2.3 validate report items shape', async () => {
+      mockSpawnSuccess(JSON.stringify({
+        items: [{
+          id: 'demo',
+          type: 'change',
+          valid: false,
+          issues: [{ level: 'ERROR', path: 'spec.md', message: 'missing delta' }],
+        }],
+        summary: { errors: 1 },
+        version: '1.0',
+        root: { path: '/tmp' },
+      }));
+      const service = new OpenSpecCliService(workspaceRoot);
+      const result = await service.validateChange('add-foo');
+      expect(result.valid).toBe(false);
+      expect(result.errors).toEqual(['spec.md: missing delta']);
+      expect(result.items?.[0].issues[0].message).toBe('missing delta');
+    });
+
     it('returns valid: false with error when CLI returns non-JSON', async () => {
       mockSpawnSuccess('Validating add-foo...\n  ✓ proposal.md valid\n');
       const service = new OpenSpecCliService(workspaceRoot);
@@ -746,7 +765,11 @@ describe('OpenSpecCliService', () => {
       mockSpawnSuccess('');
       const service = new OpenSpecCliService(workspaceRoot);
       await expect(service.archiveChange('my-change')).resolves.toBeUndefined();
-      expect(spawn).toHaveBeenCalledWith('openspec', ['archive', 'my-change', '--yes'], expect.any(Object));
+      expect(spawn).toHaveBeenCalledWith(
+        'openspec',
+        ['archive', 'my-change', '--yes', '--json'],
+        expect.any(Object),
+      );
     });
 
     it('rejects when archive command exits 0 but reports an abort', async () => {
@@ -1062,17 +1085,18 @@ describe('CLI activation diagnostics', () => {
     }
   });
 
-  it('warns for unsupported minimum version but still reports availability', async () => {
+  it('notifies when CLI is below certified 2.3.0 but still reports availability', async () => {
     mockSpawnSuccess('0.9.0');
     const vscode = await import('vscode');
     const service = new OpenSpecCliService(workspaceRoot);
 
     await expect(service.checkAvailability()).resolves.toBe(true);
 
-    expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(
-      expect.stringContaining('OpenSpec CLI 0.9.0'),
-      expect.any(String)
+    expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
+      expect.stringContaining('2.3.0'),
+      expect.any(String),
     );
+    expect(service.isCertifiedCliVersion('0.9.0')).toBe(false);
     expect(service.getCliActivationDiagnostic()).toBeNull();
   });
 

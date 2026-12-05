@@ -41,6 +41,7 @@ describe('Change detail executor-driven labels', () => {
       totalTasks: 2,
       isArchived: false,
       hasDeltaSpecs: false,
+      workflowProfile: 'custom',
     });
 
     const actionBarHtml = renderToStaticMarkup(
