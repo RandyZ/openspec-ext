@@ -894,7 +894,7 @@ export const ChangeDetail: React.FC<ChangeDetailProps> = ({
   }, [verifyArchiveTasksLoading, changeName, scopeId]);
 
   const handleLaunchWorkflow = (
-    action: 'explore' | 'continue' | 'ff' | 'apply' | 'verify' | 'archive' | 'sync',
+    action: WorkflowAction,
     surface: LaunchSurface = 'actionBar',
   ) => {
     if (!workflowSnapshot?.bindingKey) return;
@@ -930,7 +930,8 @@ export const ChangeDetail: React.FC<ChangeDetailProps> = ({
   }, [activeTab, pendingInteractiveAction]);
 
   const handleResolvedAction = (
-    action: 'explore' | 'continue' | 'ff' | 'apply' | 'verify' | 'archive' | 'sync'
+    action: WorkflowAction,
+    _changeName: string,
   ) => {
     if (action === 'verify' || action === 'archive') {
       setActiveTab('verifyArchive');

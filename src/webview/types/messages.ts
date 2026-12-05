@@ -1,4 +1,5 @@
 import type { WorkflowAction, WorkflowCommandTarget } from '../../shared/workflowCommand';
+import type { ScopeLifecycleView } from '../../shared/openspecLifecycle';
 import { createWorkflowRequestId } from '../../shared/changeWorkflow';
 import type { WorkflowLaunchConfigView } from '../../shared/workflowLaunchConfig';
 import type {
@@ -279,12 +280,7 @@ export interface OpenSpecScopeView {
   cliVersion?: string;
   cliVersionSupported?: boolean;
   lifecycleError?: string;
-  lifecyclePreviews?: Partial<
-    Record<
-      'propose' | 'apply' | 'verify' | 'archive',
-      { hook: string; title?: string; mode?: string; id?: string }[]
-    >
-  >;
+  lifecyclePreviews?: ScopeLifecycleView['lifecyclePreviews'];
 }
 
 export interface ReferenceIndexEntryView {

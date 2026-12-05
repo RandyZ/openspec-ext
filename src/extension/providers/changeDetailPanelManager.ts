@@ -110,25 +110,7 @@ export class ChangeDetailPanelManager {
 
   private async buildScopeViewForDetail(
     scope: OpenSpecScope | undefined,
-  ): Promise<{
-    id: string;
-    label: string;
-    source: string;
-    rootPath: string;
-    storeId?: string;
-    runtimeSource: 'installed' | 'customPath' | 'localSource';
-    workflowProfile?: 'core' | 'custom' | 'unknown';
-    skillsScope?: 'project' | 'global' | 'unknown';
-    cliVersion?: string;
-    cliVersionSupported?: boolean;
-    lifecycleError?: string;
-    lifecyclePreviews?: {
-      propose?: { hook: string; title?: string; mode?: string }[];
-      apply?: { hook: string; title?: string; mode?: string }[];
-      verify?: { hook: string; title?: string; mode?: string }[];
-      archive?: { hook: string; title?: string; mode?: string }[];
-    };
-  } | undefined> {
+  ): Promise<import('../../webview/types/messages').OpenSpecScopeView | undefined> {
     if (!scope) return undefined;
     const readiness = await this.dataManager.getWorkflowReadiness(scope);
     const lifecycleView = await this.dataManager.getScopeLifecycleView(scope);
