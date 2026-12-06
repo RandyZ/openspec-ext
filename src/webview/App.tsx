@@ -10,6 +10,7 @@ import { SpecsExplorer } from './components/SpecsExplorer';
 import { AgentUnavailableCard } from './components/AgentUnavailableCard';
 import { setLocale } from '../i18n';
 import type { ChangeDetailTabId, InteractiveWorkflowAction } from '../shared/interactiveWorkflow';
+import type { OpenSpecScopeView } from './types/messages';
 import type { ChangeWorkflowSnapshot } from '../shared/changeWorkflow';
 import { isChangeDetailContext, isProjectPageContext } from './types/messages';
 import type { ExecutorLaunchPresentation } from '../shared/executorLaunchPresentation';
@@ -73,6 +74,7 @@ function AppContent() {
   const [panelSpecId, setPanelSpecId] = useState<string | null>(null);
   const [panelSpecContent, setPanelSpecContent] = useState<string | null>(null);
   const [panelExecutorPresentation, setPanelExecutorPresentation] = useState<ExecutorLaunchPresentation | null>(null);
+  const [panelScopeView, setPanelScopeView] = useState<OpenSpecScopeView | undefined>(undefined);
 
   useEffect(() => { initWebviewLocale(); }, []);
 
@@ -95,6 +97,7 @@ function AppContent() {
         setPanelProjectLabel(msg.project?.label);
         setPanelPlanningRoot(msg.scope?.rootPath);
         setPanelScopeSource(msg.scope?.source);
+        setPanelScopeView(msg.scope);
         setPanelExecutorPresentation(msg.executorLaunchPresentation ?? null);
         if (msg.interactiveAction) {
           setInteractiveAction(undefined);
@@ -125,6 +128,7 @@ function AppContent() {
         setPanelProjectLabel(undefined);
         setPanelPlanningRoot(undefined);
         setPanelScopeSource(undefined);
+        setPanelScopeView(undefined);
         setPanelExecutorPresentation(null);
         dispatch({ type: 'SET_PAGE_CONTEXT', payload: msg });
       } else if (route === 'agentUnavailable') {
@@ -135,6 +139,7 @@ function AppContent() {
         setPanelProjectLabel(undefined);
         setPanelPlanningRoot(undefined);
         setPanelScopeSource(undefined);
+        setPanelScopeView(undefined);
         setPanelExecutorPresentation(null);
         dispatch({
           type: 'SET_AGENT_UNAVAILABLE',
@@ -148,6 +153,7 @@ function AppContent() {
         setPanelProjectLabel(undefined);
         setPanelPlanningRoot(undefined);
         setPanelScopeSource(undefined);
+        setPanelScopeView(undefined);
         setPanelExecutorPresentation(null);
         dispatch({ type: 'CLEAR_PAGE_CONTEXT' });
       } else if (route === 'specContent' && !panelChangeName) {
@@ -171,6 +177,7 @@ function AppContent() {
           planningRoot={panelPlanningRoot}
           scopeSource={panelScopeSource}
           scopeId={panelScopeId}
+          scopeView={panelScopeView}
           initialExecutorPresentation={panelExecutorPresentation}
         />
       );

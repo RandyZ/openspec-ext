@@ -1,4 +1,7 @@
 export type WorkflowAction =
+  | 'propose'
+  | 'update'
+  | 'openspec'
   | 'explore'
   | 'continue'
   | 'ff'
@@ -46,12 +49,46 @@ export interface WorkflowLaunchPayload {
 
 const HYPHEN_TARGETS = new Set<WorkflowCommandTarget>(['cursor', 'opencode']);
 
+/**
+ * Cursor/OpenCode command-file slugs (opsx-*), aligned with OpenSpec 2.x skill ids.
+ * Hyphen hosts use `/opsx-{slug}`; colon hosts use `/opsx:{slug}`; skill-only `/openspec-{slug}`.
+ */
+export const WORKFLOW_OPSX_COMMAND_SLUG: Record<WorkflowAction, string> = {
+  propose: 'propose',
+  update: 'update-change',
+  openspec: 'openspec',
+  explore: 'explore',
+  apply: 'apply',
+  continue: 'continue',
+  ff: 'ff',
+  verify: 'verify',
+  archive: 'archive',
+  sync: 'sync',
+};
+
+const SKILL_ONLY_TARGETS = new Set<WorkflowCommandTarget>(['generic', 'unknown']);
+
+function workflowInvocationToken(
+  action: WorkflowAction,
+  target: WorkflowCommandTarget,
+): string {
+  const slug = WORKFLOW_OPSX_COMMAND_SLUG[action];
+  if (action === 'openspec') {
+    return '/openspec';
+  }
+  if (SKILL_ONLY_TARGETS.has(target)) {
+    return `/openspec-${slug}`;
+  }
+  if (HYPHEN_TARGETS.has(target)) {
+    return `/opsx-${slug}`;
+  }
+  return `/opsx:${slug}`;
+}
+
 export function buildWorkflowCommand(request: WorkflowCommandRequest): string {
-  const prefix = HYPHEN_TARGETS.has(request.target)
-    ? `/opsx-${request.action}`
-    : `/opsx:${request.action}`;
+  const token = workflowInvocationToken(request.action, request.target);
   const changeName = request.changeName?.trim();
-  return changeName ? `${prefix} ${changeName}` : prefix;
+  return changeName ? `${token} ${changeName}` : token;
 }
 
 export function getWorkflowCommandTargetForAdapter(
@@ -63,6 +100,7 @@ export function getWorkflowCommandTargetForAdapter(
     case 'opencode':
       return 'opencode';
     case 'vscode-copilot':
+    case 'vscode-chat':
       return 'copilot';
     case 'clipboard':
       return 'clipboard';

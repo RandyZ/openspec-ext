@@ -66,7 +66,7 @@ export async function activate(context: vscode.ExtensionContext) {
       }
       return;
     }
-    const workspaceRoot = await getOpenSpecWorkspaceRoot();
+    const workspaceRoot = await getOpenSpecWorkspaceRoot() ?? projectRoots[0]?.path;
     if (!workspaceRoot) {
       throw new Error('OpenSpec workspace root could not be resolved');
     }

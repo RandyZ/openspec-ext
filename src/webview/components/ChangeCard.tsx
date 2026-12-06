@@ -9,6 +9,7 @@ import {
 import type { ChangeLifecycleStatus } from '../../shared/changeLifecycle';
 import { resolveChangeBindingKey } from '../utils/changeBindingKey';
 import type { OpenSpecRootBinding } from '../types/messages';
+import type { OpenSpecWorkflowProfile } from '../../shared/workflowActionPolicy';
 import {
   getWorkflowActionButtonLabel,
   getWorkflowActionTitle,
@@ -77,6 +78,7 @@ export interface ChangeCardProps {
   workflowLaunchPendingKeys?: ReadonlySet<string>;
   workflowLaunchFailureHint?: { message: string } | null;
   projectBinding?: OpenSpecRootBinding | null;
+  workflowProfile?: OpenSpecWorkflowProfile;
 }
 
 export const ChangeCard: React.FC<ChangeCardProps> = ({
@@ -89,6 +91,7 @@ export const ChangeCard: React.FC<ChangeCardProps> = ({
   workflowLaunchPendingKeys,
   workflowLaunchFailureHint,
   projectBinding,
+  workflowProfile,
 }) => {
   const [hover, setHover] = React.useState(false);
   const [focusWithin, setFocusWithin] = React.useState(false);
@@ -100,6 +103,7 @@ export const ChangeCard: React.FC<ChangeCardProps> = ({
       completedTasks: change.completedTasks,
       totalTasks: change.totalTasks,
       isArchived: lifecycleStatus === 'archived',
+      workflowProfile,
     })
     : undefined;
   const workflowActions: readonly ResolvedWorkflowAction[] = resolvedActions

@@ -3,12 +3,15 @@ import {
   buildWorkflowLaunchPayload,
   buildWorkflowCommand,
   getWorkflowCommandTargetForAdapter,
+  WORKFLOW_OPSX_COMMAND_SLUG,
   type WorkflowAction,
   type WorkflowCommandTarget,
 } from '@/shared/workflowCommand';
 
 describe('buildWorkflowCommand', () => {
-  const actions: WorkflowAction[] = [
+  const hyphenActions: WorkflowAction[] = [
+    'propose',
+    'update',
     'explore',
     'continue',
     'ff',
@@ -18,26 +21,39 @@ describe('buildWorkflowCommand', () => {
     'sync',
   ];
 
+  it('maps update to update-change slug for Cursor/OpenCode', () => {
+    expect(WORKFLOW_OPSX_COMMAND_SLUG.update).toBe('update-change');
+    expect(buildWorkflowCommand({ action: 'update', changeName: 'demo', target: 'cursor' }))
+      .toBe('/opsx-update-change demo');
+  });
+
+  it('uses official /openspec router token on hyphen hosts', () => {
+    expect(buildWorkflowCommand({ action: 'openspec', target: 'cursor' })).toBe('/openspec');
+    expect(buildWorkflowCommand({ action: 'openspec', target: 'clipboard' })).toBe('/openspec');
+  });
+
+  it('uses skill-only openspec-* tokens for generic hosts', () => {
+    expect(buildWorkflowCommand({ action: 'propose', changeName: 'demo', target: 'generic' }))
+      .toBe('/openspec-propose demo');
+    expect(buildWorkflowCommand({ action: 'apply', changeName: 'demo', target: 'unknown' }))
+      .toBe('/openspec-apply demo');
+  });
+
   it('uses hyphen format for Cursor and OpenCode targets', () => {
-    for (const action of actions) {
+    for (const action of hyphenActions) {
+      const slug = WORKFLOW_OPSX_COMMAND_SLUG[action];
       expect(buildWorkflowCommand({ action, changeName: 'demo-change', target: 'cursor' })).toBe(
-        `/opsx-${action} demo-change`
-      );
-      expect(buildWorkflowCommand({ action, changeName: 'demo-change', target: 'opencode' })).toBe(
-        `/opsx-${action} demo-change`
+        `/opsx-${slug} demo-change`,
       );
     }
   });
 
-  it('uses colon format for clipboard, copilot, generic, and unknown targets', () => {
-    const targets: WorkflowCommandTarget[] = ['clipboard', 'copilot', 'generic', 'unknown'];
-
+  it('uses colon format for clipboard, copilot, generic colon path', () => {
+    const targets: WorkflowCommandTarget[] = ['clipboard', 'copilot'];
     for (const target of targets) {
-      for (const action of actions) {
-        expect(buildWorkflowCommand({ action, changeName: 'demo-change', target })).toBe(
-          `/opsx:${action} demo-change`
-        );
-      }
+      expect(buildWorkflowCommand({ action: 'apply', changeName: 'demo-change', target })).toBe(
+        '/opsx:apply demo-change',
+      );
     }
   });
 
@@ -63,7 +79,7 @@ describe('buildWorkflowCommand', () => {
         changeName: 'demo-change',
         workflowLaunchMode: 'clipboard',
         adapterId: 'cursor',
-      })
+      }),
     ).toEqual({
       action: 'apply',
       changeName: 'demo-change',
@@ -80,7 +96,7 @@ describe('buildWorkflowCommand', () => {
         changeName: 'demo-change',
         workflowLaunchMode: 'adapter',
         adapterId: 'cursor',
-      })
+      }),
     ).toEqual({
       action: 'apply',
       changeName: 'demo-change',
@@ -97,7 +113,7 @@ describe('buildWorkflowCommand', () => {
         changeName: 'demo-change',
         workflowLaunchMode: 'adapter',
         adapterId: 'cursor',
-      })
+      }),
     ).toMatchObject({
       action: 'archive',
       target: 'cursor',

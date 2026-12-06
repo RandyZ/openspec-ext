@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import type { IAgentExecutorAdapter, TaskExecuteRequest, TaskExecuteResult } from '../services/agentExecutor.types';
 import { t } from '../../i18n';
 import { launchAgentPanelPrompt } from '../services/agentPanelLauncher';
+import { buildWorkflowCommand } from '../../shared/workflowCommand';
 
 const ADAPTER_ID = 'vscode-copilot';
 const DISPLAY_NAME = 'VS Code Copilot Chat';
@@ -20,7 +21,11 @@ export const vscodeCopilotAdapter: IAgentExecutorAdapter = {
   },
 
   async fillChat(request: TaskExecuteRequest): Promise<TaskExecuteResult> {
-    const prompt = request.promptOverride ?? `/opsx:apply ${request.changeName}`;
+    const prompt = request.promptOverride ?? buildWorkflowCommand({
+      action: 'apply',
+      changeName: request.changeName,
+      target: 'copilot',
+    });
     await vscode.env.clipboard.writeText(prompt);
     const panelResult = await launchAgentPanelPrompt({ text: prompt, autoSubmit: false });
     if (panelResult.outcome === 'copied') {

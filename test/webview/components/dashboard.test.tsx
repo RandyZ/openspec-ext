@@ -22,7 +22,10 @@ import {
   requestInitialDashboardData,
 } from '../../../src/webview/components/Dashboard';
 import * as dashboardModule from '../../../src/webview/components/Dashboard';
+import { routeDashboardPriorityAction } from '../../../src/webview/utils/dashboardPriorityChanges';
 import { sendMessage } from '../../../src/webview/types/messages';
+
+const customWorkflowScope = { workflowProfile: 'custom' as const };
 import type {
   DashboardData,
   OpenSpecScopeView,
@@ -89,6 +92,7 @@ const localScope: OpenSpecScopeView = {
   source: 'local',
   rootPath: '/workspace',
   runtimeSource: 'installed',
+  workflowProfile: 'custom',
 };
 
 const storeScope: OpenSpecScopeView = {
@@ -154,7 +158,7 @@ describe('Dashboard action priorities', () => {
         workflowSnapshot: snapshot('done'),
       }),
       hostChange('recommended', { workflowSnapshot: snapshot('ready') }),
-    ]);
+    ], [], customWorkflowScope);
 
     expect(result.needsAttention.map((change) => change.name)).toEqual(['attention']);
     expect(result.readyToVerify.map((change) => change.name)).toEqual(['verify']);
@@ -181,7 +185,7 @@ describe('Dashboard action priorities', () => {
           }],
         },
       }),
-    ]);
+    ], [], customWorkflowScope);
 
     expect(result.needsAttention.map((change) => change.name)).toEqual(['overlap']);
     expect(result.readyToVerify).toEqual([]);
@@ -215,7 +219,7 @@ describe('Dashboard action priorities', () => {
         target: 'clipboard',
         status: 'failed',
       },
-    ]);
+    ], customWorkflowScope);
 
     expect(result.needsAttention.map((item) => item.name)).toEqual(['change']);
   });
@@ -262,7 +266,7 @@ describe('Dashboard action priorities', () => {
         target: 'clipboard',
         status: 'fallback',
       },
-    ]);
+    ], customWorkflowScope);
 
     expect(result.needsAttention).toEqual([]);
     expect(result.recommended).toHaveLength(2);
@@ -392,42 +396,46 @@ describe('Dashboard recommended action rail', () => {
       }],
     });
 
-    route?.(
+    routeDashboardPriorityAction(
       hostChange('attention-change', {
         workflowSnapshot: snapshot('attention-change', 'bound-root', 'ready'),
       }),
       'needs-attention',
+      customWorkflowScope,
       handlers,
     );
     expect(openChange).toHaveBeenCalledWith('attention-change');
 
-    route?.(
+    routeDashboardPriorityAction(
       hostChange('verify-change', {
         completedTasks: 1,
         totalTasks: 1,
         workflowSnapshot: snapshot('verify-change', 'bound-root', 'done'),
       }),
       'ready-to-verify',
+      customWorkflowScope,
       handlers,
     );
     expect(launchWorkflow).toHaveBeenCalledWith('verify', 'verify-change', 'bound-root');
 
-    route?.(
+    routeDashboardPriorityAction(
       hostChange('regular-change', {
         workflowSnapshot: snapshot('regular-change', 'bound-root', 'ready'),
       }),
       'recommended',
+      customWorkflowScope,
       handlers,
     );
     expect(launchWorkflow).toHaveBeenCalledWith('continue', 'regular-change', 'bound-root');
 
-    route?.(
+    routeDashboardPriorityAction(
       hostChange('high-impact-change', {
         completedTasks: 1,
         totalTasks: 1,
         workflowSnapshot: snapshot('high-impact-change', 'bound-root', 'done'),
       }),
       'recommended',
+      customWorkflowScope,
       handlers,
     );
     expect(launchWorkflow).toHaveBeenCalledWith('verify', 'high-impact-change', 'bound-root');

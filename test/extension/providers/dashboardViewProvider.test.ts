@@ -721,6 +721,15 @@ describe('DashboardViewProvider', () => {
     return {
       onRefresh: vi.fn(() => ({ dispose: vi.fn() })),
       getCliDiagnostic: vi.fn().mockReturnValue(null),
+      getWorkflowReadiness: vi.fn().mockResolvedValue({
+        planningRootKnown: true,
+        workflowProfile: 'custom',
+        skillsScope: 'unknown',
+        cliVersion: '2.3.0',
+        cliVersionSupported: true,
+      }),
+      getLifecyclePreviewForAction: vi.fn().mockResolvedValue({ hooks: [] }),
+      getScopeLifecycleView: vi.fn().mockResolvedValue({}),
       // Runtime default: the resolved CLI supports Worksets. Tests exercising
       // the unavailable-capability paths override this with worksets: false.
       getCapabilities: vi.fn().mockReturnValue({
@@ -1018,6 +1027,7 @@ describe('DashboardViewProvider', () => {
     await vi.runAllTimersAsync();
     const handler = vi.mocked(webview.onDidReceiveMessage).mock.calls[0]?.[0];
 
+    vi.mocked(vscode.window.showInputBox).mockResolvedValue('project-change');
     await handler?.({ type: 'requestNewChange', scopeId: selectedStoreScope.id });
     await handler?.({
       type: 'launchWorkflowAction',
@@ -1027,13 +1037,12 @@ describe('DashboardViewProvider', () => {
     });
 
     expect(resolveScope).not.toHaveBeenCalled();
-    expect(createChange).toHaveBeenCalledWith(
-      'project-change',
-      expect.objectContaining({ rootPath: fixture.binding.rootPath }),
-    );
-    expect(createChange.mock.calls[0][1]).not.toEqual(
-      expect.objectContaining({ rootPath: selectedStoreScope.rootPath }),
-    );
+    expect(createChange).not.toHaveBeenCalled();
+    expect(launchWorkflowAgentCommand).toHaveBeenCalledWith({
+      action: 'propose',
+      changeName: 'project-change',
+      workspaceRoot: fixture.binding.rootPath,
+    });
     expect(launchWorkflowAgentCommand).toHaveBeenCalledWith({
       action: 'apply',
       changeName: 'project-change',
@@ -3798,10 +3807,10 @@ describe('DashboardViewProvider', () => {
     refreshCallback?.(makeDashboardData({ changeName: 'legacy-b', lastRefresh: 2 }));
 
     resolvers[2]?.({ project: fixture.project, binding: fixture.binding, changes: [latest] });
-    await Promise.resolve();
+    await vi.runAllTimersAsync();
     resolvers[0]?.({ project: fixture.project, binding: fixture.binding, changes: [first] });
     resolvers[1]?.({ project: fixture.project, binding: fixture.binding, changes: [first] });
-    await Promise.resolve();
+    await vi.runAllTimersAsync();
 
     const sidebarMessages = postMessage.mock.calls
       .map(([message]) => message)

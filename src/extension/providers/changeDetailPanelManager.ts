@@ -108,22 +108,26 @@ export class ChangeDetailPanelManager {
       : this.resolveScope(options?.scopeId);
   }
 
-  private toScopeView(scope: OpenSpecScope | undefined): {
-    id: string;
-    label: string;
-    source: string;
-    rootPath: string;
-    storeId?: string;
-  } | undefined {
-    return scope
-      ? {
-        id: scope.id,
-        label: scope.label,
-        source: scope.source,
-        rootPath: scope.rootPath,
-        storeId: scope.storeId,
-      }
-      : undefined;
+  private async buildScopeViewForDetail(
+    scope: OpenSpecScope | undefined,
+  ): Promise<import('../../webview/types/messages').OpenSpecScopeView | undefined> {
+    if (!scope) return undefined;
+    const readiness = await this.dataManager.getWorkflowReadiness(scope);
+    const lifecycleView = await this.dataManager.getScopeLifecycleView(scope);
+    return {
+      id: scope.id,
+      label: scope.label,
+      source: scope.source,
+      rootPath: scope.rootPath,
+      storeId: scope.storeId,
+      runtimeSource: scope.runtimeSource,
+      workflowProfile: readiness.workflowProfile,
+      skillsScope: readiness.skillsScope,
+      cliVersion: readiness.cliVersion,
+      cliVersionSupported: readiness.cliVersionSupported,
+      lifecycleError: lifecycleView.lifecycleError,
+      lifecyclePreviews: lifecycleView.lifecyclePreviews,
+    };
   }
 
   private async getExistingArtifactIds(
@@ -250,7 +254,12 @@ export class ChangeDetailPanelManager {
   }> {
     const debug = vscode.workspace.getConfiguration('openspec').get<boolean>('debug') ?? false;
     const scope = this.resolveScopeForOptions(options);
-    const scopeView = this.toScopeView(scope);
+    let scopeView: Awaited<ReturnType<ChangeDetailPanelManager['buildScopeViewForDetail']>>;
+    try {
+      scopeView = await this.buildScopeViewForDetail(scope);
+    } catch {
+      scopeView = undefined;
+    }
     let executorLaunchPresentation: ExecutorLaunchPresentation | undefined;
     try {
       executorLaunchPresentation = await createExecutorLaunchPresentation(this.dataManager);

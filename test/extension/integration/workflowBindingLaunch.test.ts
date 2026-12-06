@@ -50,6 +50,17 @@ vi.mock('child_process', () => ({
   spawn: vi.fn(),
 }));
 
+const workflowLaunchReadinessFields = {
+  getWorkflowReadiness: vi.fn().mockResolvedValue({
+    planningRootKnown: true,
+    workflowProfile: 'custom',
+    skillsScope: 'unknown',
+    cliVersion: '2.3.0',
+    cliVersionSupported: true,
+  }),
+  getLifecyclePreviewForAction: vi.fn().mockResolvedValue({ hooks: [] }),
+};
+
 function mockSpawnSequence(responses: string[]) {
   let index = 0;
   vi.mocked(spawn).mockImplementation(() => {
@@ -105,6 +116,7 @@ describe('workflow binding launch (nearest rootSource)', () => {
 
     const cli = new OpenSpecCliService(binding.rootPath);
     const dataManager = {
+      ...workflowLaunchReadinessFields,
       getWorkspaceRoot: () => binding.rootPath,
       async getChangeWorkflowSnapshot(
         name: string,
@@ -179,6 +191,7 @@ describe('workflow binding launch (nearest rootSource)', () => {
 
     const cli = new OpenSpecCliService(binding.rootPath);
     const dataManager = {
+      ...workflowLaunchReadinessFields,
       getWorkspaceRoot: () => binding.rootPath,
       async getChangeWorkflowSnapshot(
         name: string,

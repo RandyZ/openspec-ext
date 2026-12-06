@@ -7,6 +7,7 @@ import type {
 } from '../services/agentExecutor.types';
 import { logger } from '../utils/logger';
 import { t } from '../../i18n';
+import { buildWorkflowCommand } from '../../shared/workflowCommand';
 
 const ADAPTER_ID = 'claude-code';
 const DISPLAY_NAME = 'Claude Code';
@@ -33,7 +34,11 @@ export const claudeCodeAdapter: IAgentExecutorAdapter = {
   },
 
   async executeTask(request: TaskExecuteRequest): Promise<TaskExecuteResult> {
-    const prompt = request.promptOverride ?? `/opsx:apply ${request.changeName}`;
+    const prompt = request.promptOverride ?? buildWorkflowCommand({
+      action: 'apply',
+      changeName: request.changeName,
+      target: 'generic',
+    });
     if (!_outputChannel) {
       _outputChannel = vscode.window.createOutputChannel(OUTPUT_CHANNEL_NAME);
     }
@@ -81,7 +86,11 @@ export const claudeCodeAdapter: IAgentExecutorAdapter = {
   },
 
   async fillChat(request: TaskExecuteRequest): Promise<TaskExecuteResult> {
-    const prompt = request.promptOverride ?? `/opsx:apply ${request.changeName}`;
+    const prompt = request.promptOverride ?? buildWorkflowCommand({
+      action: 'apply',
+      changeName: request.changeName,
+      target: 'generic',
+    });
     await vscode.env.clipboard.writeText(prompt);
     vscode.window.showInformationMessage(t('clipboard.copiedChat'));
     return { success: true, adapterId: ADAPTER_ID, message: 'Copied to clipboard' };

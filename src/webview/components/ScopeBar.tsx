@@ -183,6 +183,28 @@ export const ScopeBar: React.FC<ScopeBarProps> = ({
           </span>
         )}
 
+        {scope.cliVersion && (
+          <span
+            className="min-w-0 truncate"
+            style={{ color: 'var(--vscode-descriptionForeground)' }}
+            title={t('workflow.environmentSummary', {
+              version: scope.cliVersionSupported === false
+                ? `${scope.cliVersion} (unsupported)`
+                : scope.cliVersion,
+              profile: scope.workflowProfile ?? 'unknown',
+              skillsScope: scope.skillsScope ?? 'unknown',
+            })}
+          >
+            {t('workflow.environmentSummary', {
+              version: scope.cliVersionSupported === false
+                ? `${scope.cliVersion}!`
+                : scope.cliVersion,
+              profile: scope.workflowProfile ?? 'unknown',
+              skillsScope: scope.skillsScope ?? 'unknown',
+            })}
+          </span>
+        )}
+
         {showStatusLabel && (
           <span
             role="status"

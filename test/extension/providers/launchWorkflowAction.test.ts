@@ -42,6 +42,17 @@ vi.mock('../../../src/extension/services/workflowWebviewRegistry', () => ({
   broadcastWorkflowActionReceipt: vi.fn(),
 }));
 
+const workflowLaunchReadiness = {
+  getWorkflowReadiness: vi.fn().mockResolvedValue({
+    planningRootKnown: true,
+    workflowProfile: 'custom',
+    skillsScope: 'unknown',
+    cliVersion: '2.3.0',
+    cliVersionSupported: true,
+  }),
+  getLifecyclePreviewForAction: vi.fn().mockResolvedValue({ hooks: [] }),
+};
+
 describe('processLaunchWorkflowAction', () => {
   const binding = {
     projectId: 'ws2',
@@ -73,6 +84,8 @@ describe('processLaunchWorkflowAction', () => {
 
   it('re-enters the launch pipeline when Retry is chosen after failure', async () => {
     const dataManager = {
+      ...workflowLaunchReadiness,
+      getWorkspaceRoot: () => binding.rootPath,
       resolveScope: () => ({
         id: 'scope-1',
         label: 'ws2',
@@ -114,6 +127,8 @@ describe('processLaunchWorkflowAction', () => {
       command: '/opsx-apply x',
     });
     const dataManager = {
+      ...workflowLaunchReadiness,
+      getWorkspaceRoot: () => binding.rootPath,
       resolveScope: () => ({
         id: 'scope-1',
         label: 'ws2',
@@ -162,6 +177,8 @@ describe('processLaunchWorkflowAction', () => {
       command: '/opsx:apply x',
     });
     const dataManager = {
+      ...workflowLaunchReadiness,
+      getWorkspaceRoot: () => binding.rootPath,
       resolveScope: () => ({
         id: 'scope-1',
         label: 'ws2',

@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import process from 'node:process';
 import { getCursorAgentModel } from './workflowLaunchConfig';
+import { buildWorkflowCommand } from '../../shared/workflowCommand';
 import { t } from '../../i18n';
 import type {
   InteractiveWorkflowAction,
@@ -109,7 +110,7 @@ export function buildInteractiveAgentCommand(params: {
     q(params.workspaceRoot),
     '--model',
     q(params.model),
-    q(`/opsx-${params.action}`),
+    q(buildWorkflowCommand({ action: params.action, target: 'cursor' })),
     q(params.changeName),
   ];
   // When bound to a store scope, forward --store so the agent runs the workflow

@@ -11,7 +11,9 @@ import {
   notifyWorkflowLaunchFailure,
 } from '../services/workflowAgentLaunch';
 import { isPathInWorkspaceFolders } from '../utils/workspaceFolders';
+import { assertWorkflowLaunchAllowed } from '../services/workflowLaunchGuards';
 import { broadcastWorkflowActionReceipt } from '../services/workflowWebviewRegistry';
+import { lifecycleFailureReason } from '../../shared/openspecLifecycle';
 import type { OpenSpecScope } from '../services/openspecScope';
 import {
   createWorkflowRequestId,
@@ -135,6 +137,8 @@ export async function processLaunchWorkflowAction(
     scopeId,
   } = request;
 
+  const isScopeRouter = action === 'openspec' && !changeName.trim();
+
   const launchStartedAt = Date.now();
   const logWorkflowTiming = (phase: string, detail?: string) => {
     logger.info(
@@ -216,7 +220,8 @@ export async function processLaunchWorkflowAction(
       }
     }
     if (
-      expectedBindingKey === undefined
+      !isScopeRouter
+      && expectedBindingKey === undefined
       && typeof snapshotReader.getChangeWorkflowSnapshot === 'function'
     ) {
       try {
@@ -247,7 +252,7 @@ export async function processLaunchWorkflowAction(
     receiptBindingKeyForPost = request.bindingKey ?? expectedBindingKey ?? 'legacy';
     retryParams.bindingKey = receiptBindingKeyForPost;
 
-    if (correlated && (!request.requestId || !request.bindingKey)) {
+    if (!isScopeRouter && correlated && (!request.requestId || !request.bindingKey)) {
       postLaunchValidationFailure(
         webview,
         {
@@ -264,7 +269,7 @@ export async function processLaunchWorkflowAction(
       );
       return;
     }
-    if (request.bindingKey && expectedBindingKey && request.bindingKey !== expectedBindingKey) {
+    if (!isScopeRouter && request.bindingKey && expectedBindingKey && request.bindingKey !== expectedBindingKey) {
       postLaunchValidationFailure(
         webview,
         {
@@ -283,6 +288,39 @@ export async function processLaunchWorkflowAction(
     }
 
     logWorkflowTiming('validated', `bindingKey=${receiptBindingKeyForPost}`);
+
+    const readiness = await dataManager.getWorkflowReadiness(scope);
+    const lifecycle = await dataManager.getLifecyclePreviewForAction(action, scope);
+    const launchGuard = await assertWorkflowLaunchAllowed({
+      action,
+      cliVersion: readiness.cliVersion,
+      workflowProfile: readiness.workflowProfile,
+      planningRootKnown: readiness.planningRootKnown,
+      scopeRootInWorkspace: isPathInWorkspaceFolders(scopeRootPath),
+      lifecyclePreview: lifecycle.hooks,
+      lifecycleError: lifecycleFailureReason(lifecycle),
+    });
+    if (!launchGuard.ok) {
+      if (correlated) {
+        postLaunchValidationFailure(
+          webview,
+          {
+            requestId,
+            changeName,
+            bindingKey: receiptBindingKeyForPost,
+            action,
+            target: 'unknown',
+            status: 'failed',
+            message: launchGuard.userMessage,
+          },
+          launchGuard.logMessage,
+          launchGuard.userMessage,
+        );
+      } else {
+        void vscode.window.showWarningMessage(launchGuard.userMessage);
+      }
+      return;
+    }
 
     const launchConfig = getWorkflowLaunchConfig();
     const launchConfigView = toWorkflowLaunchConfigView(launchConfig);

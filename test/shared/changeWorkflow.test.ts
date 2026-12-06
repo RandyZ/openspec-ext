@@ -38,6 +38,13 @@ function snapshot(
 const planningContext: WorkflowResolutionContext = {
   completedTasks: 0,
   totalTasks: 3,
+  workflowProfile: 'custom',
+};
+
+const corePlanningContext: WorkflowResolutionContext = {
+  completedTasks: 0,
+  totalTasks: 3,
+  workflowProfile: 'core',
 };
 
 describe('resolveWorkflowActions', () => {
@@ -75,7 +82,7 @@ describe('resolveWorkflowActions', () => {
   it('recommends Verify, keeps Archive high-impact, and exposes conditional Sync Specs', () => {
     const result = resolveWorkflowActions(
       snapshot([artifact('proposal', 'done'), artifact('tasks', 'done')]),
-      { completedTasks: 3, totalTasks: 3, hasDeltaSpecs: true }
+      { completedTasks: 3, totalTasks: 3, hasDeltaSpecs: true, workflowProfile: 'custom' }
     );
 
     expect(result.recommended).toMatchObject({ action: 'verify', label: 'Verify', highImpact: true });
@@ -99,6 +106,14 @@ describe('resolveWorkflowActions', () => {
 
     expect(incomplete.highImpact).toEqual([]);
     expect(invalid.highImpact).toEqual([]);
+  });
+
+  it('does not offer continue/ff for core profile during planning but recommends propose', () => {
+    const result = resolveWorkflowActions(snapshot([
+      artifact('specs', 'ready'),
+    ]), corePlanningContext);
+    expect(result.recommended?.action).toBe('propose');
+    expect(result.available).toEqual([]);
   });
 
   it('returns no write actions for archived Changes', () => {

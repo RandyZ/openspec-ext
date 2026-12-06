@@ -3,8 +3,18 @@ import * as vscode from 'vscode';
 import { ChangeDetailPanelManager } from '@extension/providers/changeDetailPanelManager';
 import { getWorkflowBindingKey } from '@/shared/changeWorkflow';
 
-const { handleWebviewMessageMock } = vi.hoisted(() => ({
+const { handleWebviewMessageMock, detailScopeSupport } = vi.hoisted(() => ({
   handleWebviewMessageMock: vi.fn().mockResolvedValue(undefined),
+  detailScopeSupport: {
+    getWorkflowReadiness: vi.fn().mockResolvedValue({
+      planningRootKnown: true,
+      workflowProfile: 'core',
+      skillsScope: 'project',
+      cliVersion: '2.3.0',
+      cliVersionSupported: true,
+    }),
+    getScopeLifecycleView: vi.fn().mockResolvedValue({}),
+  },
 }));
 
 vi.mock('@extension/providers/webviewMessageHandler', () => ({
@@ -112,6 +122,7 @@ describe('ChangeDetailPanelManager scope binding', () => {
       diagnostics: [],
     };
     const dataManager = {
+      ...detailScopeSupport,
       resolveScope: vi.fn((scopeId?: string) => {
         if (scopeId === storeScope.id) return storeScope;
         return localScope;
@@ -196,6 +207,7 @@ describe('ChangeDetailPanelManager scope binding', () => {
       rootSource: 'nearest',
     };
     const dataManager = {
+      ...detailScopeSupport,
       resolveScope: vi.fn((scopeId?: string) => (
         scopeId === localScope.id ? localScope : undefined
       )),
@@ -250,6 +262,7 @@ describe('ChangeDetailPanelManager scope binding', () => {
     };
     const panels = [createPanel(), createPanel()];
     const dataManager = {
+      ...detailScopeSupport,
       resolveScope: vi.fn(),
       getSelectedScope: vi.fn(),
       getDashboardData: vi.fn().mockResolvedValue({ changes: [], specs: [], lastRefresh: 1 }),
@@ -293,6 +306,7 @@ describe('ChangeDetailPanelManager scope binding', () => {
     };
     const panels = [createPanel(), createPanel()];
     const dataManager = {
+      ...detailScopeSupport,
       resolveScope: vi.fn(),
       getSelectedScope: vi.fn(),
       getDashboardData: vi.fn().mockResolvedValue({ changes: [], specs: [], lastRefresh: 1 }),
@@ -333,6 +347,7 @@ describe('ChangeDetailPanelManager scope binding', () => {
     };
     const panel = createPanel();
     const dataManager = {
+      ...detailScopeSupport,
       resolveScope: vi.fn().mockReturnValue(legacyStore),
       getSelectedScope: vi.fn().mockReturnValue(legacyStore),
       getDashboardData: vi.fn().mockResolvedValue({
@@ -383,6 +398,7 @@ describe('ChangeDetailPanelManager scope binding', () => {
     };
     const panel = createPanel();
     const dataManager = {
+      ...detailScopeSupport,
       resolveScope: vi.fn(),
       getSelectedScope: vi.fn().mockReturnValue(selectedScope),
       getDashboardData: vi.fn().mockResolvedValue({ changes: [], specs: [], lastRefresh: 1 }),
@@ -443,6 +459,7 @@ describe('ChangeDetailPanelManager scope binding', () => {
     };
     const panel = createPanel();
     const dataManager = {
+      ...detailScopeSupport,
       resolveScope: vi.fn((scopeId?: string) => scopeId === legacyScope.id ? legacyScope : selectedScope),
       getSelectedScope: vi.fn().mockReturnValue(selectedScope),
       getDashboardData: vi.fn().mockResolvedValue({ changes: [], specs: [], lastRefresh: 1 }),
@@ -500,6 +517,7 @@ describe('ChangeDetailPanelManager scope binding', () => {
     };
     const panel = createPanel();
     const dataManager = {
+      ...detailScopeSupport,
       resolveScope: vi.fn(),
       getSelectedScope: vi.fn(),
       getDashboardData: vi.fn().mockResolvedValue({
@@ -546,6 +564,7 @@ describe('ChangeDetailPanelManager scope binding', () => {
     };
     const panel = createPanel();
     const dataManager = {
+      ...detailScopeSupport,
       resolveScope: vi.fn(),
       getSelectedScope: vi.fn(),
       getDashboardData: vi.fn().mockResolvedValue({ changes: [], specs: [], lastRefresh: 1 }),
@@ -580,6 +599,7 @@ describe('ChangeDetailPanelManager scope binding', () => {
     };
     const panel = createPanel();
     const dataManager = {
+      ...detailScopeSupport,
       resolveScope: vi.fn(),
       getSelectedScope: vi.fn(),
       getDashboardData: vi.fn().mockResolvedValue({

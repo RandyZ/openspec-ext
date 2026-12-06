@@ -646,6 +646,8 @@ export class DashboardViewProvider implements vscode.WebviewViewProvider {
       // when the runtime lacks the capability, so emptiness is not a signal.
       const worksetCapabilityAvailable = this.dataManager.getCapabilities?.()?.worksets === true;
       const navigation = result.worksetNavigation ?? worksetNavigation;
+      const boundScope = createProjectBoundScope(result.binding, result.project.label);
+      const lifecycleView = await this.dataManager.getScopeLifecycleView(boundScope);
       const data: ProjectSidebarData = {
         project: result.project,
         binding: result.binding,
@@ -662,6 +664,13 @@ export class DashboardViewProvider implements vscode.WebviewViewProvider {
         worksetCapabilityAvailable,
         workflowLaunchConfig: getWorkflowLaunchConfigMessage().config,
         lastRefresh: Date.now(),
+        ...(lifecycleView.lifecycleError ? { lifecycleError: lifecycleView.lifecycleError } : {}),
+        ...(lifecycleView.lifecyclePreviews
+          ? { lifecyclePreviews: lifecycleView.lifecyclePreviews }
+          : {}),
+        ...(lifecycleView.configuredHooks?.length
+          ? { configuredLifecycleHooks: lifecycleView.configuredHooks }
+          : {}),
       };
       storeSelection?.onAccepted?.(result.binding);
       this.currentProjectBinding = result.binding;
