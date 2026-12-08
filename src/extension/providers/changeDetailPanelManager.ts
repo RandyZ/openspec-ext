@@ -123,6 +123,8 @@ export class ChangeDetailPanelManager {
       runtimeSource: scope.runtimeSource,
       workflowProfile: readiness.workflowProfile,
       skillsScope: readiness.skillsScope,
+      skillsSyncState: readiness.skillsSyncState,
+      skillsSyncDetail: readiness.skillsSyncDetail,
       cliVersion: readiness.cliVersion,
       cliVersionSupported: readiness.cliVersionSupported,
       lifecycleError: lifecycleView.lifecycleError,
