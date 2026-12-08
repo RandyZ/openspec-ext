@@ -2,11 +2,11 @@
 
 This document describes how to package and publish the extension to **Open VSX** and **VS Code Marketplace**.
 
-**Current release status (2026-10-27):**
+**Current release status (2026-12-08):**
 
-- **In repo**: **0.2.5** release PR (changelog + version bump only); after merge, tag and publish as follow-up steps. **0.2.4** (2026-10-10) was the prior formal in-repo release.
-- **Open VSX**: Publisher `randysss`, extension id `openspec-workflow`. Registry version may lag **0.2.5** until `ovsx publish` runs after tag; see [Open VSX listing](https://open-vsx.org/extension/randysss/openspec-workflow) for the live version.
-- **VS Code Marketplace**: Listing may still be **in progress** or behind Open VSX; do not assume marketplace.visualstudio.com shows **0.2.5** until `vsce publish` completes after tag.
+- **In repo**: `main` includes merge of PR #32 (OpenSpec 2.3.0 fusion work); `package.json` version remains **0.2.5** until the next release Randy confirms. Narrative and docs on `main` may lead the next tagged release.
+- **Open VSX** and **VS Code Marketplace**: Both registries list **0.2.5** (published **2026-10-27**). Publisher `randysss`, extension id `openspec-workflow`. See the [Open VSX listing](https://open-vsx.org/extension/randysss/openspec-workflow) and [Marketplace listing](https://marketplace.visualstudio.com/items?itemName=randysss.openspec-workflow).
+- **Next release**: Bump version, update public-facing pages (see §3 below), then publish the **same `.vsix`** to **both** registries with the **same narrative**.
 
 Ensure `package.json` version is bumped and changes are committed before publishing.
 
@@ -105,12 +105,13 @@ pnpm run publish:openvsx
 ## 3. Release flow
 
 1. Bump `version` in `package.json`, update `CHANGELOG.md`, and commit.
-2. Run once: `pnpm run package` (produces a `.vsix` in the project root via `scripts/package-with-marketplace-readme.js`).
-3. Publish to one or both:
+2. **Update public pages** (same release, same narrative): `README.md` user section (Marketplace Details), `README.zh-CN.md`, `package.json` `description`, `docs/USER_GUIDE.md`, `docs/USER_GUIDE.zh-CN.md`, screenshots in `docs/images/` when ready, and GitHub repository About/description (requires repo admin). Run the forbidden-term self-check in the marketing checklist before packaging.
+3. Run once: `pnpm run package` (produces a `.vsix` in the project root via `scripts/package-with-marketplace-readme.js`).
+4. Publish to **both** registries with the **same `.vsix`** and **aligned listing text**:
    - **Open VSX:** `OVSX_TOKEN=<token> pnpm run publish:openvsx` (or `make publish-ovsx` if you use a local `.env`).
    - **VS Code Marketplace:** `pnpm run publish:marketplace` (after `vsce login <publisher>` or with `VSCE_PAT` set).
 
-The same `.vsix` from step 2 is used for both registries.
+Do not publish to only one registry or ship a version bump without updating the public pages above.
 
 ### package.json scripts reference
 
