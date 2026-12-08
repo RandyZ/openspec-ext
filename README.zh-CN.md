@@ -67,17 +67,7 @@ OpenSpec Workflow 是面向 OpenSpec change 生命周期的**项目优先工作�
 
 **Store** 是负责 Changes 和 Specs 的可写 planning **Root**。通过 Root 控件选择或创建 Store；扩展仅在 CLI 验证通过后切换 binding。Git 操作仍由用户负责。
 
-**Workset** 是保存在本机的具名文件夹组。可在侧栏浏览成员 Projects 与 Stores、切换 Project 或 planning Root、打开成员 workspace。这是本机浏览与打开，不包含成员提醒、候选选择或多窗口分态恢复等能力。
-
-<img src="docs/images/openspec-worksets-list.png" alt="包含当前 OpenSpec Project 的 Worksets 列表" width="430" />
-
-浏览本机 Workset 列表与成员角色。点击列表行只会打开详情，不会新开窗口。
-
-<img src="docs/images/openspec-workset-detail.png" alt="Workset 详情中的 Store 与 Project 成员角色" width="430" />
-
-**Create Workset** 以当前 Project 为基础，并通过原生文件夹选择器添加成员；临时指定其他打开工具不会修改已保存的默认打开方式。
-
-<img src="docs/images/openspec-workset-create.png" alt="包含成员和首选 opener 的 Create Workset 表单" width="430" />
+**Workset** 是保存在本机的具名文件夹组。可在侧栏浏览本机 Workset 列表与成员角色、切换 Project 或 planning Root、打开成员 workspace。这是本机浏览与打开，不包含成员提醒、候选选择或多窗口分态恢复等能力。分步说明见[使用指南](docs/USER_GUIDE.zh-CN.md#stores-and-worksets)。
 
 ### 完整使用指南
 
@@ -111,7 +101,7 @@ OpenSpec Workflow 是面向 OpenSpec change 生命周期的**项目优先工作�
 | `openspec.taskExecutionMode` | `fillChat` | 点击任务执行时的模式：`auto` 通过 adapter 执行；`fillChat` 填充 chat 或复制到剪贴板 |
 | `openspec.workflowLaunchMode` | `clipboard`（VS Code）/ Cursor 智能默认可执行 | **可执行（推荐）** 或 **仅复制（安全）**。Cursor 未配置时默认可执行。 |
 | `openspec.preferredAgentAdapter` | `clipboard`（VS Code）/ Cursor 模式下为 `cursor` | launch 模式为 adapter 时的首选执行适配器 |
-| `openspec.cursorLaunchMode` | 存储默认 `clipboard` / Cursor 可执行模式下为 `deeplink` | Cursor 启动方式：`deeplink`、`chatCommand`、`clipboard`，或显式 `agentCli`（**可能修改工作区文件**，不会自动选中） |
+| `openspec.cursorLaunchMode` | 存储默认 `clipboard` / Cursor 可执行模式下为 `agentPanel` | `agentPanel`（IDE Agent，含运行时回退）、`clipboard`，或显式 `agentCli`（**可能修改工作区文件**） |
 | `openspec.taskDependencyPolicy` | `block` | 前置任务未完成时的策略：`block` 阻止执行；`warn` 提示后允许继续 |
 | `openspec.cursorAgentModel` | `auto` | 显式 Cursor Agent CLI 执行时使用的模型；`auto` 表示由 Cursor 选择 |
 | `openspec.agentModel` | `auto` | 旧版 Cursor Agent CLI 模型配置；建议改用 `openspec.cursorAgentModel` |
@@ -120,7 +110,7 @@ OpenSpec Workflow 是面向 OpenSpec change 生命周期的**项目优先工作�
 ### 任务执行与适配器
 
 - **Clipboard** (`clipboard`)：始终可用。选择「仅复制（安全）」时只复制当前工作流技能调用。
-- **Cursor** (`cursor`)：在 Cursor 中默认通过 deeplink 或 Chat 打开；`agentCli` 仅在你显式选择时可用，且可能修改工作区文件。
+- **Cursor** (`cursor`)：在 Cursor 中默认使用 Agent 面板（`agentPanel`，含运行时回退）；`agentCli` 仅在你显式选择时可用，且可能修改工作区文件。
 - **OpenCode** (`opencode`)：在 adapter 启动模式下通过 OpenCode 适配器路由技能调用。
 - Cursor 未配置 workflow 设置时会智能默认可执行模式。若 launch 失败，扩展会回退到剪贴板并显示可见提示。
 - Verify 和 Archive 是刻意分开的：它们会进入专用 `Verify & Archive` 标签页，并在 VS Code 官方终端编辑器中运行，而不是走 headless `agentCli`。

@@ -67,17 +67,7 @@ Workflow buttons build **OpenSpec skill invocations** for your selected adapter.
 
 A **Store** is a writable planning **Root** for Changes and Specs. Use the Root controls to select or create one; the extension switches the binding only after CLI validation. Store Git operations remain your responsibility.
 
-A **Workset** is a machine-local named group of folders. From **Worksets**, you can browse member Projects and Stores, switch the sidebar Project or planning Root, and open members as a workspace. This is local browsing and opening—not member reminders, candidate selection, or managed multi-window recovery.
-
-<img src="docs/images/openspec-worksets-list.png" alt="Worksets containing the current OpenSpec Project" width="430" />
-
-Browse a local Workset list and member roles. A row opens only its detail view, not a new editor window.
-
-<img src="docs/images/openspec-workset-detail.png" alt="Workset detail showing Store and Project member roles" width="430" />
-
-**Create Workset** starts with the current Project and adds folders through the native folder picker. A one-time opener override does not change the saved opener.
-
-<img src="docs/images/openspec-workset-create.png" alt="Create Workset form with members and preferred opener" width="430" />
+A **Workset** is a machine-local named group of folders. From **Worksets**, you can browse the local list and member roles, switch the sidebar Project or planning Root, and open members as a workspace. This is local browsing and opening—not member reminders, candidate selection, or managed multi-window recovery. See the [user guide](docs/USER_GUIDE.md#stores-and-worksets) for Store and Workset walkthroughs.
 
 ### Complete user guide
 
@@ -191,7 +181,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
 - **Node.js** 18.0.0+
 - **pnpm** 8.0.0+ (`npm install -g pnpm`)
 - **VSCode** 1.85.0+
-- **OpenSpec CLI** 1.1.0+ ([installation](https://github.com/Fission-AI/OpenSpec#quick-start))
+- **OpenSpec CLI** 2.3.0 ([installation](https://github.com/Fission-AI/OpenSpec#quick-start))
 
 ### Development Setup
 
@@ -212,6 +202,16 @@ pnpm run watch      # Watch mode
 ### Publishing
 
 **0.2.5** is prepared in-repo (A+B track); **0.2.4** was the prior formal release. Registry publish (Open VSX / VS Code Marketplace) follows merge and tag — see **[docs/PUBLISHING.md](docs/PUBLISHING.md)** for publisher setup, tokens, and release steps.
+
+### Workset screenshots (GitHub only)
+
+Legacy Workset UI captures below are **not** packaged into Marketplace Details (see `scripts/extract-readme-marketplace.js`). They illustrate local list/detail/create flows only—not Store/Workset environment orchestration.
+
+<img src="docs/images/openspec-worksets-list.png" alt="Local Workset list (illustrative)" width="430" />
+
+<img src="docs/images/openspec-workset-detail.png" alt="Workset member roles (illustrative)" width="430" />
+
+<img src="docs/images/openspec-workset-create.png" alt="Create Workset form (illustrative)" width="430" />
 
 ### Project Structure
 
