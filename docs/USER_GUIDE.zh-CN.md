@@ -25,10 +25,10 @@
 ## 完成你的第一个 Change
 
 1. 创建任何内容前，先检查 Root 控件。它决定从哪里读取 Change 和 Specs，以及将它们写入哪里。
-2. 选择 **New Change**，输入一个 kebab-case 名称，然后创建 Change 骨架。
-3. 在默认 Clipboard 模式下，选择 **Copy Continue planning** 创建下一个工件，或选择 **Copy FF** 创建其余规划工件。两者都只会复制命令；请将命令粘贴给 Agent。配置适配器启动模式后，按钮会使用 Open、Launch 或 Run 变体，将操作直接交给相应适配器。
-4. 打开该 Change，检查 Proposal、Specs、Design 和 Tasks。
-5. 在默认 Clipboard 模式下，选择 **Copy Apply**，然后将命令粘贴给 Agent。配置适配器启动模式后，对应操作会通过该适配器启动或运行。
+2. 在 **core** 配置下，选择 **Propose with Agent**，与 Agent 一起开始新 change 并完成规划。仅有骨架并不代表规划已完成。
+3. 在 **custom** 配置下，需要时可在 change 详情页使用 **Continue planning** 与 **FF** 进行增量或快进规划。
+4. 在 change 详情页检查 Proposal、Specs、Design 和 Tasks。
+5. 通过 **Launch · Apply** 或 **复制 Apply** 交给 Agent 实施（Clipboard 模式会复制技能调用供粘贴）。配置 adapter 启动模式后，按钮会直接打开 Agent。
 6. 打开 **Verify & Archive**，选择 **Run Verify** 启动交互式终端。
 7. 正常情况下使用 **Review & Archive**，通过 Agent 辅助完成归档。只有当你明确希望使用需确认后执行的直接 CLI 归档方式时，才使用 **Archive Now**。
 
@@ -59,20 +59,22 @@
 
 | UI 操作 | 底层操作 | 执行位置 | 结果 |
 |---|---|---|---|
-| **New Change** | `openspec new change <name>` | 插件调用 CLI | 在所选 Root 中创建 Change 骨架 |
-| **Copy Continue planning**（默认） | `/opsx:continue <change>`（Clipboard、Copilot、Claude Code）或 `/opsx-continue <change>`（Cursor、OpenCode） | 默认使用 Clipboard；配置启动模式后使用 Agent 适配器 | 默认复制用于创建下一个工件的命令；配置的适配器可启动或运行该命令 |
-| **Copy FF**（默认） | `/opsx:ff <change>`（Clipboard、Copilot、Claude Code）或 `/opsx-ff <change>`（Cursor、OpenCode） | 默认使用 Clipboard；配置启动模式后使用 Agent 适配器 | 默认复制用于创建其余规划工件的命令；配置的适配器可启动或运行该命令 |
-| **Copy Apply**（默认） | `/opsx:apply <change>`（Clipboard、Copilot、Claude Code）或 `/opsx-apply <change>`（Cursor、OpenCode） | 默认使用 Clipboard；配置启动模式后使用 Agent 适配器 | 默认复制实现命令；配置的适配器可启动或运行该命令 |
-| **Run Verify** | `/opsx-verify <change>` | 交互式 Cursor Agent CLI (`agent`) | 对照工件检查实现 |
-| **Review & Archive** | `/opsx-archive <change>` | 交互式 Cursor Agent CLI (`agent`) | 以交互方式审查并归档 |
+| **Propose with Agent**（**core** 主路径） | `/openspec-propose <change>` 技能调用 | 配置的 Agent 适配器或 Clipboard 复制 | 与 Agent 一起开始新 change 的规划 |
+| **New Change**（骨架） | `openspec new change <name>` | 插件调用 CLI | 仅在所选 Root 中创建 Change 骨架 |
+| **Continue planning**（**custom** 配置） | `/openspec-continue <change>` | 默认 Clipboard；配置启动模式后使用 Agent 适配器 | 规划下一个工件；复制或启动技能调用 |
+| **FF**（**custom** 配置） | `/openspec-ff <change>` | 默认 Clipboard；配置启动模式后使用 Agent 适配器 | 快进创建其余规划工件 |
+| **Apply** | `/openspec-apply <change>` | 默认 Clipboard；配置启动模式后使用 Agent 适配器 | 将实施交给 Agent |
+| **Run Verify** | `/openspec-verify <change>` | 交互式 Cursor Agent CLI (`agent`) | 对照工件检查实现 |
+| **Review & Archive** | `/openspec-archive <change>` | 交互式 Cursor Agent CLI (`agent`) | 以交互方式审查并归档 |
+| **OpenSpec 路由器**（补充） | `/openspec` | 侧栏入口；Agent 适配器 | 查询状态或下一步，不替代 Propose 优先规划 |
 | **Archive Now** | 直接归档 CLI | 插件在确认后执行 | 仅当必需工件和任务完成时归档 |
 
-Continue、Fast-forward 和 Apply 在 Clipboard、Copilot、Claude Code 中使用 `/opsx:<action>` 形式，在 Cursor 和 OpenCode 中使用 `/opsx-<action>`。剪贴板模式只复制命令，不会运行 Agent。Verify 和 Review & Archive 始终通过交互式 Cursor Agent CLI (`agent`) 运行，而不使用所选适配器，以便你可以看到并回答 Agent 的问题。
+插件为 skills-only 工作流生成 **OpenSpec 技能调用**（`/openspec-<skill> …`）。剪贴板模式只复制调用，不会运行 Agent。Verify 和 Review & Archive 始终通过交互式 Cursor Agent CLI (`agent`) 运行，而不使用所选适配器，以便你可以看到并回答 Agent 的问题。
 
 <a id="stores-and-worksets"></a>
 ## Store 和 Workset
 
-Store 与 Workset 需要 OpenSpec CLI 1.5.0 或更高版本。CLI 层面的行为请参阅官方 [Stores and Worksets 指南](https://github.com/Fission-AI/OpenSpec/blob/main/docs/stores-beta/user-guide.md)。
+本扩展需要 **OpenSpec CLI 2.3.0** 才能使用工作流动作（skills-only）。**1.17**、**2.0**、**2.1.0**、**2.1.1**、**2.2.0** 低于最低门槛，本版不支持。升级 CLI 后请运行 `openspec update` 刷新技能；若项目使用项目级技能，请在项目外更新全局技能。CLI 层面的 Store 与 Workset 行为请参阅官方 [Stores and Worksets 指南](https://github.com/Fission-AI/OpenSpec/blob/main/docs/stores-beta/user-guide.md)。
 
 ### 将 Store 用作规划 Root
 

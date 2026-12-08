@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **OpenSpec 2.3.0 fusion (skills-only)**: Core profile is **Propose-first**; the official **`/openspec`** router is a supplementary entry; configured **lifecycle** actions are shown read-only before you act (execution stays with the Agent).
+- **Supported CLI floor**: This release requires **OpenSpec CLI 2.3.0**. Versions **1.17**, **2.0**, **2.1.0**, **2.1.1**, and **2.2.0** are below the minimum and are not supported for workflow actions. Support for the 1.17 compatibility path is removed.
+
+### Release notes (draft — use on GitHub Release after Randy confirms publish)
+
+> 本版要求 OpenSpec CLI 2.3.0 起，并以实际认证矩阵说明范围。1.17、2.0、2.1.0、2.1.1、2.2.0 不再属于本版工作流支持范围。升级扩展不会删除或重建现有 Changes、Specs 和归档；请先备份自定义技能，按官方指引人工升级 CLI、运行 `openspec update` 并审阅项目 update 与技能安装范围。若项目使用项目级技能，更新全局技能请在该项目外执行 `openspec update`。暂不升级可固定此前验证可用的扩展与 CLI 组合。扩展不会自动安装、迁移或改写项目配置。
+
 ## [0.2.5] - 2026-10-27
 
 ### Added

@@ -25,10 +25,10 @@ The extension activates for workspace folders containing `openspec/config.yaml`.
 ## Complete your first Change
 
 1. Check the Root control before creating anything. It decides where the Change and Specs are read and written.
-2. Select **New Change**, enter a kebab-case name, and create the Change skeleton.
-3. In the default Clipboard mode, select **Copy Continue planning** for the next artifact or **Copy FF** for the remaining planning artifacts. Both actions only copy the command; paste it to your Agent. After you configure an adapter launch mode, the buttons use Open, Launch, or Run variants to pass the action directly to that adapter.
-4. Open the Change and review Proposal, Specs, Design, and Tasks.
-5. In the default Clipboard mode, select **Copy Apply**, then paste the command to your Agent. With an adapter launch mode configured, the corresponding action launches or runs through that adapter.
+2. In the **core** profile, select **Propose with Agent** to start a new change and hand planning to your Agent. A skeleton alone does not mean planning is complete.
+3. In the **custom** profile, **Continue planning** and **FF** remain on the change detail page when you need incremental or fast-forward artifact planning.
+4. Review Proposal, Specs, Design, and Tasks on the change detail page.
+5. Hand off implementation with **Launch · Apply** or **Copy Apply** (Clipboard mode copies the skill invocation for you to paste). With adapter launch mode configured, the button opens your Agent with the same invocation.
 6. Open **Verify & Archive** and select **Run Verify** to start the interactive terminal.
 7. Use **Review & Archive** for the normal Agent-assisted archive path. Use **Archive Now** only when you intentionally want the confirmation-protected direct CLI path.
 
@@ -59,22 +59,24 @@ The extension activates for workspace folders containing `openspec/config.yaml`.
 
 | UI action | Underlying action | Where it runs | Result |
 |---|---|---|---|
-| New Change | `openspec new change <name>` | Extension CLI invocation | Creates a Change skeleton in the selected Root |
-| Copy Continue planning (default) | `/opsx:continue <change>` (Clipboard, Copilot, Claude Code) or `/opsx-continue <change>` (Cursor, OpenCode) | Clipboard by default; configured Agent adapter after launch mode setup | Copies the next-artifact command by default; a configured adapter can launch or run it |
-| Copy FF (default) | `/opsx:ff <change>` (Clipboard, Copilot, Claude Code) or `/opsx-ff <change>` (Cursor, OpenCode) | Clipboard by default; configured Agent adapter after launch mode setup | Copies the remaining-artifacts command by default; a configured adapter can launch or run it |
-| Copy Apply (default) | `/opsx:apply <change>` (Clipboard, Copilot, Claude Code) or `/opsx-apply <change>` (Cursor, OpenCode) | Clipboard by default; configured Agent adapter after launch mode setup | Copies the implementation command by default; a configured adapter can launch or run it |
-| Run Verify | `/opsx-verify <change>` | Interactive Cursor Agent CLI (`agent`) | Checks implementation against artifacts |
-| Review & Archive | `/opsx-archive <change>` | Interactive Cursor Agent CLI (`agent`) | Reviews and archives interactively |
+| Propose with Agent (**core** primary) | `/openspec-propose <change>` skill invocation | Configured Agent adapter or Clipboard copy | Starts planning a new change with your Agent |
+| New Change (skeleton) | `openspec new change <name>` | Extension CLI invocation | Creates a Change skeleton in the selected Root only |
+| Continue planning (**custom** profile) | `/openspec-continue <change>` | Clipboard by default; configured Agent adapter after launch mode setup | Plans the next artifact; copies or launches the skill invocation |
+| FF (**custom** profile) | `/openspec-ff <change>` | Clipboard by default; configured Agent adapter after launch mode setup | Fast-forwards remaining planning artifacts |
+| Apply | `/openspec-apply <change>` | Clipboard by default; configured Agent adapter after launch mode setup | Hands off implementation to your Agent |
+| Run Verify | `/openspec-verify <change>` | Interactive Cursor Agent CLI (`agent`) | Checks implementation against artifacts |
+| Review & Archive | `/openspec-archive <change>` | Interactive Cursor Agent CLI (`agent`) | Reviews and archives interactively |
+| OpenSpec router (supplementary) | `/openspec` | Sidebar entry; Agent adapter | Ask about status or next steps without replacing Propose-first planning |
 | Archive Now | Direct archive CLI | Extension after confirmation | Archives only when required artifacts and tasks are complete |
 
-Clipboard, Copilot, and Claude Code use the `/opsx:<action>` form for Continue, Fast-forward, and Apply; Cursor and OpenCode use `/opsx-<action>`. Clipboard mode only copies the command and does not run an Agent. Verify and Review & Archive always run through the interactive Cursor Agent CLI (`agent`), not the selected adapter, so Agent questions are visible and answerable.
+The extension builds **OpenSpec skill invocations** (`/openspec-<skill> …`) for skills-only workflow actions. Clipboard mode only copies the invocation and does not run an Agent. Verify and Review & Archive always run through the interactive Cursor Agent CLI (`agent`), not the selected adapter, so Agent questions are visible and answerable.
 
 <a id="stores-and-worksets"></a>
 ## Stores and Worksets
 
-This extension requires **OpenSpec CLI 2.3.0+** for workflow actions (skills-only). After upgrading the CLI, run `openspec update` to refresh skills; update **global** skills from **outside** any project that has project-scoped skills. Installing skills does not require networked Git—the skills ship with the npm CLI package.
+This extension requires **OpenSpec CLI 2.3.0** for workflow actions (skills-only). Versions **1.17**, **2.0**, **2.1.0**, **2.1.1**, and **2.2.0** are below the minimum and are not supported. After upgrading the CLI, run `openspec update` to refresh skills; update **global** skills from **outside** any project that has project-scoped skills. Installing skills does not require networked Git—the skills ship with the npm CLI package.
 
-Stores and Worksets also require OpenSpec CLI 1.5.0 or newer at the CLI layer. See the official [Stores and Worksets guide](https://github.com/Fission-AI/OpenSpec/blob/main/docs/stores-beta/user-guide.md) for CLI-level behavior.
+See the official [Stores and Worksets guide](https://github.com/Fission-AI/OpenSpec/blob/main/docs/stores-beta/user-guide.md) for Store and Workset CLI behavior.
 
 ### Use a Store as the planning Root
 
