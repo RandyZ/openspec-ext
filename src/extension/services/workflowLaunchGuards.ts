@@ -1,5 +1,9 @@
 import * as vscode from 'vscode';
 import { t } from '../../i18n';
+import { logger } from '../utils/logger';
+import {
+  showRecoverableUserMessage,
+} from '../utils/recoverableUserMessage';
 import {
   MINIMUM_OPENSPEC_VERSION,
   RECOMMENDED_UPGRADE_HINT,
@@ -27,7 +31,10 @@ export async function assertWorkflowLaunchAllowed(params: {
   scopeRootInWorkspace: boolean;
   lifecyclePreview?: readonly LifecycleConfiguredAction[];
   lifecycleError?: string;
-}): Promise<{ ok: true } | { ok: false; userMessage: string; logMessage: string }> {
+}): Promise<
+  | { ok: true }
+  | { ok: false; userMessage: string; detailMessage?: string; logMessage: string }
+> {
   if (!params.scopeRootInWorkspace) {
     return {
       ok: false,
@@ -60,10 +67,12 @@ export async function assertWorkflowLaunchAllowed(params: {
     };
   }
   if (params.lifecycleError?.trim()) {
+    const reason = params.lifecycleError.trim();
     return {
       ok: false,
-      userMessage: t('workflow.lifecycleConfigInvalid', { reason: params.lifecycleError }),
-      logMessage: `Workflow launch blocked: lifecycle config invalid (${params.lifecycleError})`,
+      userMessage: t('workflow.lifecycleConfigInvalidShort'),
+      detailMessage: t('workflow.lifecycleConfigInvalid', { reason }),
+      logMessage: `Workflow launch blocked: lifecycle config invalid (${reason})`,
     };
   }
   if (params.lifecyclePreview && params.lifecyclePreview.length > 0) {
@@ -73,6 +82,21 @@ export async function assertWorkflowLaunchAllowed(params: {
     );
   }
   return { ok: true };
+}
+
+export function notifyWorkflowLaunchBlocked(
+  guard: { userMessage: string; detailMessage?: string; logMessage: string },
+): void {
+  if (guard.detailMessage && guard.detailMessage !== guard.userMessage) {
+    showRecoverableUserMessage({
+      toastMessage: guard.userMessage,
+      detailMessage: guard.detailMessage,
+      logMessage: guard.logMessage,
+    });
+    return;
+  }
+  logger.warn(guard.logMessage);
+  void vscode.window.showWarningMessage(guard.userMessage);
 }
 
 export { OPENSPEC_SKILL_INSTALL_HINT };

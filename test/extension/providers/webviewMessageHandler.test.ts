@@ -87,6 +87,7 @@ const workflowLaunchReadinessFields = {
     planningRootKnown: true,
     workflowProfile: 'custom',
     skillsScope: 'unknown',
+    skillsSyncState: 'ready',
     cliVersion: '2.3.0',
     cliVersionSupported: true,
   }),

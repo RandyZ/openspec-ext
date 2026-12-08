@@ -3,6 +3,7 @@ import type { CacheAction, CacheStatsView, LoadingReason, OpenSpecScopeView } fr
 import type { DashboardActivity } from '../context/AppContext';
 import { t } from '../../i18n';
 import { formatOpenSpecRootLabel } from '../utils/scopeLabels';
+import { buildSkillsEnvironmentLabel } from '../utils/skillsEnvironmentLabel';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -183,27 +184,36 @@ export const ScopeBar: React.FC<ScopeBarProps> = ({
           </span>
         )}
 
-        {scope.cliVersion && (
-          <span
-            className="min-w-0 truncate"
-            style={{ color: 'var(--vscode-descriptionForeground)' }}
-            title={t('workflow.environmentSummary', {
-              version: scope.cliVersionSupported === false
-                ? `${scope.cliVersion} (unsupported)`
-                : scope.cliVersion,
-              profile: scope.workflowProfile ?? 'unknown',
-              skillsScope: scope.skillsScope ?? 'unknown',
-            })}
-          >
-            {t('workflow.environmentSummary', {
-              version: scope.cliVersionSupported === false
-                ? `${scope.cliVersion}!`
-                : scope.cliVersion,
-              profile: scope.workflowProfile ?? 'unknown',
-              skillsScope: scope.skillsScope ?? 'unknown',
-            })}
-          </span>
-        )}
+        {scope.cliVersion && (() => {
+          const skills = buildSkillsEnvironmentLabel({
+            skillsScope: scope.skillsScope,
+            skillsSyncState: scope.skillsSyncState,
+            skillsSyncDetail: scope.skillsSyncDetail,
+          });
+          const versionLabel = scope.cliVersionSupported === false
+            ? `${scope.cliVersion}!`
+            : scope.cliVersion;
+          const versionTitle = scope.cliVersionSupported === false
+            ? `${scope.cliVersion} (unsupported)`
+            : scope.cliVersion;
+          return (
+            <span
+              className="min-w-0 truncate"
+              style={{ color: 'var(--vscode-descriptionForeground)' }}
+              title={t('workflow.environmentSummary', {
+                version: versionTitle,
+                profile: scope.workflowProfile ?? 'unknown',
+                skillsLabel: skills.title ?? skills.label,
+              })}
+            >
+              {t('workflow.environmentSummary', {
+                version: versionLabel,
+                profile: scope.workflowProfile ?? 'unknown',
+                skillsLabel: skills.label,
+              })}
+            </span>
+          );
+        })()}
 
         {showStatusLabel && (
           <span

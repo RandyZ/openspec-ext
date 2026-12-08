@@ -45,6 +45,7 @@ import {
   parseLifecycleActionsJson,
   type LifecycleActionsQueryResult,
 } from '../../shared/openspecLifecycle';
+import { formatOpenSpecCliFailureDetail } from '../utils/formatOpenSpecCliFailure';
 
 /**
  * Launcher extensions CreateProcess can execute with `shell: false` on Windows.
@@ -580,7 +581,14 @@ export class OpenSpecCliService {
         hookFilter,
       );
     } catch (error) {
-      logger.warn('Failed to query lifecycle actions', error as Error);
+      const lifecycleArgs = this.withStoreFlag(['lifecycle', 'actions', '--json'], scope);
+      const runtime = await this.resolver.resolveRuntime().catch(() => undefined);
+      const commandParts = runtime
+        ? [runtime.command, ...runtime.argsPrefix, ...lifecycleArgs]
+        : ['openspec', ...lifecycleArgs];
+      logger.warn(
+        `Failed to query lifecycle actions. ${formatOpenSpecCliFailureDetail(error, commandParts)}`,
+      );
       const fromStdout = this.tryParseLifecyclePayloadFromCliFailure(error);
       if (fromStdout) {
         return this.applyLifecycleHookFilter(normalizeLifecycleQueryResult(fromStdout), hookFilter);

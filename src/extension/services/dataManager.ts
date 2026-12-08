@@ -55,6 +55,8 @@ export interface ScopeInfo {
   capabilities: OpenSpecCapabilities;
   workflowProfile?: 'core' | 'custom' | 'unknown';
   skillsScope?: 'project' | 'global' | 'unknown';
+  skillsSyncState?: import('../../shared/skillsReadiness').SkillsSyncState;
+  skillsSyncDetail?: string;
   cliVersion?: string;
   cliVersionSupported?: boolean;
   lifecycleError?: string;
@@ -964,6 +966,8 @@ export class DataManager {
             capabilities: scope.capabilities,
             workflowProfile: readiness?.workflowProfile,
             skillsScope: readiness?.skillsScope,
+            skillsSyncState: readiness?.skillsSyncState,
+            skillsSyncDetail: readiness?.skillsSyncDetail,
             cliVersion: readiness?.cliVersion,
             cliVersionSupported: readiness?.cliVersionSupported,
             lifecycleError: lifecycleView?.lifecycleError,

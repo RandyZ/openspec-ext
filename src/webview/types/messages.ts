@@ -277,6 +277,8 @@ export interface OpenSpecScopeView {
   };
   workflowProfile?: 'core' | 'custom' | 'unknown';
   skillsScope?: 'project' | 'global' | 'unknown';
+  skillsSyncState?: import('../../shared/skillsReadiness').SkillsSyncState;
+  skillsSyncDetail?: string;
   cliVersion?: string;
   cliVersionSupported?: boolean;
   lifecycleError?: string;
