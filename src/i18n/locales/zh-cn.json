@@ -342,6 +342,8 @@
   "dashboard.searchNoResults": "没有匹配的 change。",
   "dashboard.proposalWhy": "提案说明",
   "projectSidebar.currentProject": "当前项目",
+  "projectSidebar.switchCurrentProject": "切换当前项目",
+  "projectSidebar.switchingProject": "切换中…",
   "projectSidebar.navigationLabel": "项目导航",
   "projectSidebar.rootContextLabel": "OpenSpec 根上下文",
   "projectSidebar.project": "项目",

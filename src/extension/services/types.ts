@@ -190,9 +190,16 @@ export interface ProjectReferencedStoreSpecsData {
 }
 
 /** Binding-scoped data shared by the Project-first Sidebar tabs. */
+export interface WorkspaceProjectCandidateView {
+  readonly path: string;
+  readonly label: string;
+}
+
 export interface ProjectSidebarWorkspaceData {
   readonly project: ProjectContext;
   readonly binding: OpenSpecRootBinding;
+  /** Workspace folders that contain openspec/config.yaml, in workspace order. */
+  readonly workspaceProjects?: readonly WorkspaceProjectCandidateView[];
   /**
    * True only when an explicit Planning Store selector drove this binding.
    * A selector-free default binding may still carry `binding.storeId` when the

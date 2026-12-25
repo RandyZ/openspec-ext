@@ -67,6 +67,15 @@ describe('sendMessage workset creation contract', () => {
     });
   });
 
+  it('selectWorkspaceProject carries the target project path', () => {
+    const message = asWebviewMessage(sendMessage.selectWorkspaceProject('/workspace/project-b'));
+
+    expect(message).toStrictEqual({
+      type: 'selectWorkspaceProject',
+      projectPath: '/workspace/project-b',
+    });
+  });
+
   it('selectProjectDefaultRoot produces a payload-free discriminator message', () => {
     const message = asWebviewMessage(sendMessage.selectProjectDefaultRoot());
 
