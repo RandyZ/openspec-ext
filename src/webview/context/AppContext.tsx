@@ -16,6 +16,7 @@ import type { ChangeTaskProgressPatch } from '../../shared/changeTaskProgressPat
 export type DashboardActivity =
   | { kind: 'idle' }
   | { kind: 'scope-switch'; targetScopeId: string }
+  | { kind: 'project-switch'; targetProjectPath: string }
   | { kind: 'cached-refresh'; scopeId: string }
   | { kind: 'manual-refresh' }
   | { kind: 'scope-action'; action: 'setup' | 'register' }
@@ -49,6 +50,7 @@ export type AppAction =
   | { type: 'SET_LOADING'; payload: boolean; reason?: LoadingReason }
   | { type: 'START_LOADING'; reason: LoadingReason }
   | { type: 'START_SCOPE_SWITCH'; scopeId: string }
+  | { type: 'START_PROJECT_SWITCH'; projectPath: string }
   | { type: 'SET_DATA'; payload: DashboardData; cache?: WebviewCacheMeta }
   | { type: 'SET_PROJECT_SIDEBAR'; payload: ProjectSidebarData }
   | { type: 'PATCH_TASK_PROGRESS'; payload: ChangeTaskProgressPatch }
@@ -136,6 +138,16 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         pendingScopeId: action.scopeId,
         stale: false,
         activity: { kind: 'scope-switch', targetScopeId: action.scopeId },
+      };
+
+    case 'START_PROJECT_SWITCH':
+      return {
+        ...state,
+        loading: true,
+        loadingReason: 'project-switch',
+        pendingScopeId: undefined,
+        stale: false,
+        activity: { kind: 'project-switch', targetProjectPath: action.projectPath },
       };
 
     case 'SET_DATA': {
