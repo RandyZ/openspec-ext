@@ -17,6 +17,7 @@ OpenSpec Workflow 是面向 OpenSpec change 生命周期的**项目优先工作�
 ### 核心能力
 
 - **项目优先侧栏**：固定提供 Changes、Specs、Worksets、Dashboard 四个入口，清晰表达 active、focus 和不可用状态。
+- **多文件夹 Workspace 工程切换**：窗口内有两个及以上包含 `openspec/config.yaml` 的文件夹时，Project-first 侧栏顶部的 **CURRENT PROJECT** 变为可切换控件，无需配置 Workset 即可切换当前 OpenSpec 工程。只有一个 OpenSpec 工程时仍为纯文本。切换后 Changes、Specs 与工作流动作跟随所选工程。
 - **Stores 与工作集**：选择已注册 Store 作为规划根；在侧栏浏览并打开本机 Workset 成员文件夹（由 CLI 支持，非完整环境编排闭环）。
 - **推荐动作**：紧凑的、由 resolver 驱动的动作栏按 Needs Attention、Ready to Verify、Recommended 优先级展示最多三条下一步动作。
 - **Change 详情**：提供 Proposal、Specs、Design、Tasks、Verify & Archive 标签页、Markdown 渲染、任务进度和工作流控制。
@@ -32,7 +33,7 @@ OpenSpec Workflow 是面向 OpenSpec change 生命周期的**项目优先工作�
 
 <img src="docs/images/openspec-dashboard.png" alt="OpenSpec 项目 Dashboard 侧栏，包含导航卡片和推荐动作" width="430" />
 
-侧栏将项目导航和下一步推荐动作集中在一个紧凑界面中。截图可能早于 Propose 优先 UI，仅示意布局。截图使用公开示例工作区，不包含私人路径、凭据或运行时日志。
+侧栏将项目导航和下一步推荐动作集中在一个紧凑界面中。截图使用公开示例工作区，不包含私人路径、凭据或运行时日志。
 
 ### Change 详情与任务操作
 
@@ -47,6 +48,12 @@ OpenSpec Workflow 是面向 OpenSpec change 生命周期的**项目优先工作�
 - **运行要求**：[OpenSpec CLI](https://github.com/Fission-AI/OpenSpec#quick-start) **2.3.0**；工作区需要包含（或准备包含）`openspec/config.yaml`。扩展会在检测到 OpenSpec workspace 时激活。CLI 低于 2.3.0 时，工作台会提示升级且不启动工作流动作。
 
 如果 Cursor 或 VS Code 无法找到你终端里可用的 OpenSpec CLI，请将 `openspec.cliPath` 设置为 CLI 的绝对路径，例如 `/opt/homebrew/bin/openspec` 或 `/usr/local/bin/openspec`。
+
+### CLI 版本门禁
+
+<img src="docs/images/openspec-version-gate.png" alt="OpenSpec CLI 低于 2.3.0 时的升级提示，含安装说明按钮" width="759" />
+
+CLI 低于 2.3.0 时，VS Code 会显示这条升级提示，工作台不启动工作流动作。
 
 ## 使用
 

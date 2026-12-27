@@ -7,10 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-27
+
+### Added
+
+- **Project-first multi-folder Workspace project switch (PR #35)**: When a window has two or more folders that contain `openspec/config.yaml`, **CURRENT PROJECT** in the Project-first sidebar becomes a selector so you can switch the active OpenSpec project without configuring a Workset. A single OpenSpec project stays plain text. Switching refreshes Changes, Specs, and workflow actions for the selected project, resets an explicit Planning Store from the previous project, and keeps the sidebar and the editor Project Dashboard on the same project. File-watcher parent-task completion stays on the watched project.
+
 ### Changed
 
-- **OpenSpec 2.3.0 fusion (skills-only)**: Core profile is **Propose-first**; the official **`/openspec`** router is a supplementary entry; configured **lifecycle** actions are shown read-only before you act (execution stays with the Agent).
+- **OpenSpec 2.3.0 adaptation (PR #32)**: Core profile is **Propose-first**; the official **`/openspec`** router is a supplementary entry; configured **lifecycle** actions are shown read-only before you act (execution stays with the Agent).
 - **Supported CLI floor**: This release requires **OpenSpec CLI 2.3.0**. Versions **1.17**, **2.0**, **2.1.0**, **2.1.1**, and **2.2.0** are below the minimum and are not supported for workflow actions. Support for the 1.17 compatibility path is removed.
+- **Public pages and Marketplace copy (PR #34)**: README, Chinese README, user guides, Marketplace description, and publishing notes aligned to the OpenSpec 2.3.0 Propose-first narrative. Legacy Workset screenshots moved out of the Marketplace Details section.
+
+### Fixed
+
+- **§12 residuals (PR #33)**: Skills readiness no longer shows a bare `unknown`; undeclared scope and failed checks use readable labels. Long recoverable notifications are shortened in the toast, with the full text available from **Show full message**, **Copy full message**, and the **OpenSpec** log. The official `/openspec` router is prefilled or copied and is never auto-submitted (AC29).
 
 ### Release notes (draft — use on GitHub Release after Randy confirms publish)
 
@@ -250,7 +261,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Workspace and bundled path resolution for extension resources.
 
-[Unreleased]: https://github.com/RandyZ/openspec-ext/compare/v0.2.5...HEAD
+[Unreleased]: https://github.com/RandyZ/openspec-ext/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/RandyZ/openspec-ext/compare/v0.2.5...v0.3.0
 [0.2.5]: https://github.com/RandyZ/openspec-ext/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/RandyZ/openspec-ext/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/RandyZ/openspec-ext/compare/v0.2.2...v0.2.3
