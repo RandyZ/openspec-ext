@@ -33,7 +33,7 @@ OpenSpec Workflow 是面向 OpenSpec change 生命周期的**项目优先工作�
 
 <img src="docs/images/openspec-dashboard.png" alt="OpenSpec 项目 Dashboard 侧栏，包含导航卡片和推荐动作" width="430" />
 
-侧栏将项目导航和下一步推荐动作集中在一个紧凑界面中。截图可能早于 Propose 优先 UI，仅示意布局。截图使用公开示例工作区，不包含私人路径、凭据或运行时日志。
+侧栏将项目导航和下一步推荐动作集中在一个紧凑界面中。截图使用公开示例工作区，不包含私人路径、凭据或运行时日志。
 
 ### Change 详情与任务操作
 
@@ -48,6 +48,12 @@ OpenSpec Workflow 是面向 OpenSpec change 生命周期的**项目优先工作�
 - **运行要求**：[OpenSpec CLI](https://github.com/Fission-AI/OpenSpec#quick-start) **2.3.0**；工作区需要包含（或准备包含）`openspec/config.yaml`。扩展会在检测到 OpenSpec workspace 时激活。CLI 低于 2.3.0 时，工作台会提示升级且不启动工作流动作。
 
 如果 Cursor 或 VS Code 无法找到你终端里可用的 OpenSpec CLI，请将 `openspec.cliPath` 设置为 CLI 的绝对路径，例如 `/opt/homebrew/bin/openspec` 或 `/usr/local/bin/openspec`。
+
+### CLI 版本门禁
+
+<img src="docs/images/openspec-version-gate.png" alt="OpenSpec CLI 低于 2.3.0 时的升级提示，含安装说明按钮" width="759" />
+
+CLI 低于 2.3.0 时，VS Code 会显示这条升级提示，工作台不启动工作流动作。
 
 ## 使用
 

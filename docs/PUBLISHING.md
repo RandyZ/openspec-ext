@@ -2,11 +2,11 @@
 
 This document describes how to package and publish the extension to **Open VSX** and **VS Code Marketplace**.
 
-**Current release status (2026-12-08):**
+**Current release status (2026-12-27):**
 
-- **In repo**: `main` includes merge of PR #32 (OpenSpec 2.3.0 fusion work); `package.json` version remains **0.2.5** until the next release Randy confirms. Narrative and docs on `main` may lead the next tagged release.
-- **Open VSX** and **VS Code Marketplace**: Both registries list **0.2.5** (published **2026-10-27**). Publisher `randysss`, extension id `openspec-workflow`. See the [Open VSX listing](https://open-vsx.org/extension/randysss/openspec-workflow) and [Marketplace listing](https://marketplace.visualstudio.com/items?itemName=randysss.openspec-workflow).
-- **Next release**: Bump version, update public-facing pages (see §3 below), then publish the **same `.vsix`** to **both** registries with the **same narrative**.
+- **In repo**: `release/0.3.0` prepares **0.3.0** (`package.json` version is **0.3.0**). It is not merged yet. Merge and publish **0.3.0** only after Randy confirms.
+- **Open VSX** and **VS Code Marketplace**: Both registries still list **0.2.5** (published **2026-10-27**). Publisher `randysss`, extension id `openspec-workflow`. See the [Open VSX listing](https://open-vsx.org/extension/randysss/openspec-workflow) and [Marketplace listing](https://marketplace.visualstudio.com/items?itemName=randysss.openspec-workflow).
+- **Next release**: **0.3.0** is prepared and waiting to be merged and published. Publish the **same `.vsix`** to **both** registries with the **same narrative** (see §3 below).
 
 Ensure `package.json` version is bumped and changes are committed before publishing.
 

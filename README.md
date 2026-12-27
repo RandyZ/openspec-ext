@@ -33,7 +33,7 @@ Requires [OpenSpec CLI](https://github.com/Fission-AI/OpenSpec#quick-start) **2.
 
 <img src="docs/images/openspec-dashboard.png" alt="OpenSpec project dashboard sidebar with navigation cards and recommended actions" width="430" />
 
-The sidebar keeps project navigation and the next recommended workflow actions in one compact surface. Screenshots may predate the Propose-first UI; they illustrate layout only. The screenshot uses a public demo workspace and contains no private paths, credentials, or runtime logs.
+The sidebar keeps project navigation and the next recommended workflow actions in one compact surface. The screenshot uses a public demo workspace and contains no private paths, credentials, or runtime logs.
 
 ### Change detail and task actions
 
@@ -48,6 +48,12 @@ The detail view keeps artifacts, task progress, and workflow actions together. V
 - **Requirements**: [OpenSpec CLI](https://github.com/Fission-AI/OpenSpec#quick-start) **2.3.0**; a workspace that contains (or will contain) `openspec/config.yaml`. The extension activates when it finds an OpenSpec workspace. If the CLI is older than 2.3.0, the workbench shows an upgrade notice and does not start workflow actions.
 
 If Cursor or VS Code cannot see the CLI that works in your terminal, set `openspec.cliPath` to the absolute executable path, for example `/opt/homebrew/bin/openspec` or `/usr/local/bin/openspec`.
+
+### CLI version gate
+
+<img src="docs/images/openspec-version-gate.png" alt="Upgrade notice shown when the OpenSpec CLI is older than 2.3.0, with an Install Instructions button" width="759" />
+
+If the CLI is older than 2.3.0, VS Code shows this upgrade notice and the workbench does not start workflow actions.
 
 ## Usage
 
@@ -335,4 +341,4 @@ MIT — see [LICENSE](LICENSE)
 
 **Version**: 0.3.0  
 **Last Updated**: 2026-12  
-**Status**: 🟡 0.3.0 prepared in-repo; screenshots pending re-shoot; tag and registry publish wait for Randy confirmation
+**Status**: 🟡 0.3.0 prepared in-repo; tag and registry publish wait for Randy confirmation
