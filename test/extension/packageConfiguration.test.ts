@@ -33,7 +33,7 @@ describe('OpenSpec package configuration', () => {
       default: 'clipboard',
     });
     expect(properties['openspec.workflowLaunchMode'].enumDescriptions).toEqual([
-      'Copy command only (safe): copies /opsx:* commands without launching an adapter.',
+      'Copy command only (safe): copies the generated OpenSpec skill invocation without launching an adapter.',
       'Launch with adapter (recommended): opens Chat, Cursor, or the selected executor.',
     ]);
     expect(properties['openspec.agentAutoSubmit']).toMatchObject({

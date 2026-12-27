@@ -1,6 +1,6 @@
 # OpenSpec Workflow
 
-> Project-first OpenSpec workbench for VS Code and Cursor: see the next step, hand Verify/Apply to the IDE Agent, and archive safely.
+> Project-first OpenSpec workbench for VS Code: start changes with Propose, hand off to your IDE Agent, and archive safely. Requires OpenSpec CLI 2.3.0.
 
 English | [简体中文](README.zh-CN.md)
 
@@ -9,18 +9,20 @@ English | [简体中文](README.zh-CN.md)
 OpenSpec Workflow is a **project-first workbench** for the OpenSpec change lifecycle—not a CodeLens companion that only stuffs context into Chat.
 
 - See what needs attention across Changes, Specs, Stores, and Worksets
-- One click hands Verify / Apply to the **IDE Agent panel** (Cursor) or prefills Chat (VS Code)
+- In the core profile, **Propose** hands planning to your **IDE Agent**; adapter mode opens Chat or copies the skill invocation for you to paste
 - Safe defaults: confirm before Archive; CLI stays the source of truth behind the UI
 
-Requires [OpenSpec CLI](https://github.com/Fission-AI/OpenSpec#quick-start). Published registry versions may trail the in-repo release until publish completes; see [CHANGELOG.md](CHANGELOG.md) for the latest version.
+Requires [OpenSpec CLI](https://github.com/Fission-AI/OpenSpec#quick-start) **2.3.0**. See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 ### Highlights
 
 - **Project-first sidebar**: Fixed Changes, Specs, Worksets, and Dashboard entry points, with clear active, focus, and unavailable states.
-- **Stores and Worksets**: Use registered Stores as planning roots, then browse, inspect, create, and open trusted multi-folder Worksets without leaving the sidebar.
+- **Stores and Worksets**: Select a registered Store as a planning root; browse and open machine-local Workset member folders from the sidebar (CLI-backed, not a full environment orchestration loop).
 - **Recommended actions**: A compact, resolver-backed action rail surfaces up to three next steps by priority: Needs Attention, Ready to Verify, then Recommended.
 - **Change detail**: Proposal, Specs, Design, Tasks, and Verify & Archive tabs with markdown rendering, task progress, and workflow controls.
-- **Safe workflow routing**: Workflow buttons open the IDE Agent panel with `/opsx-*` commands; high-impact archive actions stay confirmation-protected.
+- **Propose-first**: In the **core** profile, **Propose with Agent** starts a new change; the **custom** profile keeps **Continue planning** and **FF**. High-impact archive actions stay confirmation-protected.
+- **Supplementary `/openspec`**: The official OpenSpec router is available when you need status or next-step guidance (not the primary change path).
+- **Read-only lifecycle**: When your project configures `lifecycle:`, the workbench shows configured actions (title and mode) before you act; the **Agent** executes them.
 - **CLI integration**: OpenSpec CLI list, status, new, archive, Store, and Workset flows with retry, timeout, and `openspec.cliPath` fallback.
 - **Editor-native**: Uses VS Code theme tokens, Codicons, keyboard-accessible controls, and narrow-sidebar-friendly layouts.
 
@@ -30,19 +32,19 @@ Requires [OpenSpec CLI](https://github.com/Fission-AI/OpenSpec#quick-start). Pub
 
 <img src="docs/images/openspec-dashboard.png" alt="OpenSpec project dashboard sidebar with navigation cards and recommended actions" width="430" />
 
-The sidebar keeps project navigation and the next recommended workflow actions in one compact surface. The screenshot uses a public demo workspace and contains no private paths, credentials, or runtime logs.
+The sidebar keeps project navigation and the next recommended workflow actions in one compact surface. Screenshots may predate the Propose-first UI; they illustrate layout only. The screenshot uses a public demo workspace and contains no private paths, credentials, or runtime logs.
 
 ### Change detail and task actions
 
 <img src="docs/images/openspec-change-detail.png" alt="OpenSpec change detail with tasks and workflow actions" width="759" />
 
-The detail view keeps artifacts, task progress, and workflow actions together. Verify and Archive remain separate from ordinary task execution so the safe route is explicit.
+The detail view keeps artifacts, task progress, and workflow actions together. Verify and Archive remain separate from ordinary task execution so the safe route is explicit. In the **core** profile, **Propose** is the primary planning action.
 
 ## Installation
 
-- **Open VSX (available now)**: Install **OpenSpec Workflow** from [Open VSX](https://open-vsx.org/extension/randysss/openspec-workflow) — works in Cursor, VSCodium, and other Open VSX–compatible editors.
-- **VS Code Marketplace (publishing in progress)**: The listing for publisher `randysss` / **OpenSpec Workflow** is being prepared; it is not live on [marketplace.visualstudio.com](https://marketplace.visualstudio.com/) yet. Until then, use Open VSX or install from a packaged `.vsix` (see [docs/PUBLISHING.md](docs/PUBLISHING.md)).
-- **Requirements**: [OpenSpec CLI](https://github.com/Fission-AI/OpenSpec#quick-start); a workspace that contains (or will contain) `openspec/config.yaml`. The extension activates when it finds an OpenSpec workspace.
+- **VS Code Marketplace**: Install **OpenSpec Workflow** (publisher `randysss`) from [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=randysss.openspec-workflow).
+- **Open VSX**: Install **OpenSpec Workflow** from [Open VSX](https://open-vsx.org/extension/randysss/openspec-workflow) — also works in VSCodium and other Open VSX–compatible editors.
+- **Requirements**: [OpenSpec CLI](https://github.com/Fission-AI/OpenSpec#quick-start) **2.3.0**; a workspace that contains (or will contain) `openspec/config.yaml`. The extension activates when it finds an OpenSpec workspace. If the CLI is older than 2.3.0, the workbench shows an upgrade notice and does not start workflow actions.
 
 If Cursor or VS Code cannot see the CLI that works in your terminal, set `openspec.cliPath` to the absolute executable path, for example `/opt/homebrew/bin/openspec` or `/usr/local/bin/openspec`.
 
@@ -52,32 +54,20 @@ If Cursor or VS Code cannot see the CLI that works in your terminal, set `opensp
 
 1. Open a workspace that contains `openspec/config.yaml`.
 2. Run **OpenSpec: Open Dashboard**.
-3. Check the active **Root**, then select **New Change**.
-4. In Cursor, select **Open Cursor · Continue planning** or **Open Cursor · FF** to launch the workflow in Chat (or choose **Copy command only (safe)** in settings). In VS Code, buttons copy commands by default.
-5. Review **Proposal**, **Specs**, **Design**, and **Tasks**, then select **Open Cursor · Apply** (or **Copy Apply** in copy-only mode) and continue in your Agent.
+3. Check the active **Root**, then select **Propose with Agent** (core profile) to start a new change with your Agent. Creating a skeleton alone does not finish planning.
+4. In the **custom** profile, **Continue planning** and **FF** remain available on the change detail page when you need them.
+5. Review **Proposal**, **Specs**, **Design**, and **Tasks**, then hand off implementation with **Launch · Apply** or **Copy Apply** (VS Code defaults to copy-only unless you choose adapter launch mode).
 6. In **Verify & Archive**, run **Run Verify** first, then use **Review & Archive** as needed.
 
-In **Cursor**, workflow buttons default to **Launch with adapter (recommended)** — they open Chat or Cursor with the `/opsx:*` command prefilled. Choose **Copy command only (safe)** in `openspec.workflowLaunchMode` when you only want clipboard copy. In VS Code, copy-only remains the default unless you explicitly choose adapter mode.
+Workflow buttons build **OpenSpec skill invocations** for your selected adapter. Choose **Copy command only (safe)** in `openspec.workflowLaunchMode` when you only want the invocation copied to the clipboard.
 
 **Review & Archive** is the recommended Agent-assisted path. **Archive Now** is a direct CLI path that requires explicit confirmation and is available only when the workflow is complete.
 
 ### Stores and Worksets
 
-Stores and Worksets require OpenSpec CLI 1.5.0 or newer.
-
 A **Store** is a writable planning **Root** for Changes and Specs. Use the Root controls to select or create one; the extension switches the binding only after CLI validation. Store Git operations remain your responsibility.
 
-A **Workset** is a machine-local named group of folders. From **Worksets**, you can view Projects and Stores, switch the sidebar Project or planning Root, open every member as a complete workspace, and create a group.
-
-<img src="docs/images/openspec-worksets-list.png" alt="Worksets containing the current OpenSpec Project" width="430" />
-
-A row opens only its detail view, not a new editor window. A Project member switches the sidebar, a Store member becomes the planning Root, and **Open all** opens the complete workspace.
-
-<img src="docs/images/openspec-workset-detail.png" alt="Workset detail showing Store and Project member roles" width="430" />
-
-**Create Workset** starts with the current Project and adds folders through the native folder picker. A one-time opener override does not change the saved opener.
-
-<img src="docs/images/openspec-workset-create.png" alt="Create Workset form with members and preferred opener" width="430" />
+A **Workset** is a machine-local named group of folders. From **Worksets**, you can browse the local list and member roles, switch the sidebar Project or planning Root, and open members as a workspace. This is local browsing and opening—not member reminders, candidate selection, or managed multi-window recovery. See the [user guide](docs/USER_GUIDE.md#stores-and-worksets) for Store and Workset walkthroughs.
 
 ### Complete user guide
 
@@ -120,9 +110,9 @@ Open Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`):
 
 **Task execution & Adapters**
 
-- **Clipboard** (`clipboard`): Always available. Select **Copy command only (safe)** when you only want `/opsx:*` commands copied.
+- **Clipboard** (`clipboard`): Always available. Select **Copy command only (safe)** when you only want the current workflow skill invocation copied.
 - **Cursor** (`cursor`): In Cursor, defaults to the Agent panel (`agentPanel`) with runtime fallback (composer → chat → deeplink → clipboard). `agentCli` is opt-in and may modify workspace files.
-- **OpenCode** (`opencode`): Uses `/opsx-<action>` command format when routed through the adapter.
+- **OpenCode** (`opencode`): Routes skill invocations through the OpenCode adapter when launch mode is adapter.
 - In Cursor, unset workflow settings smart-default to launch mode with the Cursor adapter. Choose **Copy command only (safe)** in settings to restore copy-only behavior. If launch fails, the extension falls back to clipboard with a visible notice.
 - Verify and Archive use the same Agent panel launch path as Apply and Continue. The **Verify & Archive** tab also offers **Archive Now** (direct filesystem archive) when the workflow is complete.
 
@@ -191,7 +181,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
 - **Node.js** 18.0.0+
 - **pnpm** 8.0.0+ (`npm install -g pnpm`)
 - **VSCode** 1.85.0+
-- **OpenSpec CLI** 1.1.0+ ([installation](https://github.com/Fission-AI/OpenSpec#quick-start))
+- **OpenSpec CLI** 2.3.0 ([installation](https://github.com/Fission-AI/OpenSpec#quick-start))
 
 ### Development Setup
 
@@ -212,6 +202,16 @@ pnpm run watch      # Watch mode
 ### Publishing
 
 **0.2.5** is prepared in-repo (A+B track); **0.2.4** was the prior formal release. Registry publish (Open VSX / VS Code Marketplace) follows merge and tag — see **[docs/PUBLISHING.md](docs/PUBLISHING.md)** for publisher setup, tokens, and release steps.
+
+### Workset screenshots (GitHub only)
+
+Legacy Workset UI captures below are **not** packaged into Marketplace Details (see `scripts/extract-readme-marketplace.js`). They illustrate local list/detail/create flows only—not Store/Workset environment orchestration.
+
+<img src="docs/images/openspec-worksets-list.png" alt="Local Workset list (illustrative)" width="430" />
+
+<img src="docs/images/openspec-workset-detail.png" alt="Workset member roles (illustrative)" width="430" />
+
+<img src="docs/images/openspec-workset-create.png" alt="Create Workset form (illustrative)" width="430" />
 
 ### Project Structure
 
