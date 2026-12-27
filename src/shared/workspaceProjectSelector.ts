@@ -1,6 +1,3 @@
-import * as os from 'os';
-import * as path from 'path';
-
 export interface WorkspaceProjectCandidate {
   readonly path: string;
   readonly label: string;
@@ -10,13 +7,73 @@ export interface WorkspaceProjectSelectOption extends WorkspaceProjectCandidate 
   readonly worksetExternal?: boolean;
 }
 
-/** Normalize paths for selector matching (no realpath; Host validates on switch). */
+/**
+ * Browser-safe path normalization for UI matching only.
+ * Host-side switch validation uses realpath via `pathsEqualForWorkspace`.
+ */
 export function normalizePathForProjectSelector(inputPath: string): string {
-  let resolved = path.resolve(inputPath);
-  if (os.platform() === 'darwin' || os.platform() === 'win32') {
-    return resolved.toLowerCase();
+  if (!inputPath || typeof inputPath !== 'string') return '';
+
+  const hadBackslash = inputPath.includes('\\');
+  let path = inputPath.trim().replace(/\\/g, '/');
+
+  let drivePrefix = '';
+  if (/^[A-Za-z]:/.test(path)) {
+    drivePrefix = `${path[0].toLowerCase()}:`;
+    path = path.slice(2);
+    while (path.startsWith('/')) {
+      path = path.slice(1);
+    }
   }
-  return resolved;
+
+  const isUnc = path.startsWith('//') && !path.startsWith('///');
+  let uncPrefix = '';
+  if (isUnc) {
+    uncPrefix = '//';
+    path = path.slice(2);
+  }
+
+  const isPosixAbsolute = !drivePrefix && !uncPrefix && path.startsWith('/');
+  if (isPosixAbsolute) {
+    path = path.slice(1);
+  }
+
+  if (path.length > 0) {
+    path = path.replace(/\/+$/, '');
+  }
+
+  const segments = path.length > 0 ? path.split('/').filter((segment) => segment.length > 0) : [];
+  const absolute = Boolean(drivePrefix || uncPrefix || isPosixAbsolute);
+  const resolved: string[] = [];
+
+  for (const segment of segments) {
+    if (segment === '.') continue;
+    if (segment === '..') {
+      if (resolved.length > 0) {
+        resolved.pop();
+      } else if (!absolute) {
+        resolved.push('..');
+      }
+      continue;
+    }
+    resolved.push(segment);
+  }
+
+  let normalized: string;
+  if (drivePrefix) {
+    normalized = resolved.length > 0 ? `${drivePrefix}/${resolved.join('/')}` : drivePrefix;
+  } else if (uncPrefix) {
+    normalized = resolved.length > 0 ? `${uncPrefix}${resolved.join('/')}` : uncPrefix;
+  } else if (isPosixAbsolute) {
+    normalized = `/${resolved.join('/')}`;
+  } else {
+    normalized = resolved.join('/') || (resolved.length ? resolved.join('/') : '');
+  }
+
+  if (drivePrefix || hadBackslash) {
+    return normalized.toLowerCase();
+  }
+  return normalized;
 }
 
 export function pathsEqualForProjectSelector(a: string, b: string): boolean {
