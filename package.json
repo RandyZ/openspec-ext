@@ -2,7 +2,7 @@
   "name": "openspec-workflow",
   "displayName": "OpenSpec Workflow",
   "description": "Project-first OpenSpec workbench for VS Code: start changes with Propose, hand off to your IDE Agent, and archive safely. Requires OpenSpec CLI 2.3.0.",
-  "version": "0.2.5",
+  "version": "0.3.0",
   "publisher": "randysss",
   "license": "MIT",
   "engines": {

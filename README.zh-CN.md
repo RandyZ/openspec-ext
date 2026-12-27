@@ -17,6 +17,7 @@ OpenSpec Workflow 是面向 OpenSpec change 生命周期的**项目优先工作�
 ### 核心能力
 
 - **项目优先侧栏**：固定提供 Changes、Specs、Worksets、Dashboard 四个入口，清晰表达 active、focus 和不可用状态。
+- **多文件夹 Workspace 工程切换**：窗口内有两个及以上包含 `openspec/config.yaml` 的文件夹时，Project-first 侧栏顶部的 **CURRENT PROJECT** 变为可切换控件，无需配置 Workset 即可切换当前 OpenSpec 工程。只有一个 OpenSpec 工程时仍为纯文本。切换后 Changes、Specs 与工作流动作跟随所选工程。
 - **Stores 与工作集**：选择已注册 Store 作为规划根；在侧栏浏览并打开本机 Workset 成员文件夹（由 CLI 支持，非完整环境编排闭环）。
 - **推荐动作**：紧凑的、由 resolver 驱动的动作栏按 Needs Attention、Ready to Verify、Recommended 优先级展示最多三条下一步动作。
 - **Change 详情**：提供 Proposal、Specs、Design、Tasks、Verify & Archive 标签页、Markdown 渲染、任务进度和工作流控制。

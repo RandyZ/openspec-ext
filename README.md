@@ -17,6 +17,7 @@ Requires [OpenSpec CLI](https://github.com/Fission-AI/OpenSpec#quick-start) **2.
 ### Highlights
 
 - **Project-first sidebar**: Fixed Changes, Specs, Worksets, and Dashboard entry points, with clear active, focus, and unavailable states.
+- **Multi-folder Workspace switching**: When a window contains two or more folders with `openspec/config.yaml`, **CURRENT PROJECT** becomes a selector so you can switch the active OpenSpec project without configuring a Workset. A single OpenSpec project stays plain text. Switching refreshes Changes, Specs, and actions for the selected project.
 - **Stores and Worksets**: Select a registered Store as a planning root; browse and open machine-local Workset member folders from the sidebar (CLI-backed, not a full environment orchestration loop).
 - **Recommended actions**: A compact, resolver-backed action rail surfaces up to three next steps by priority: Needs Attention, Ready to Verify, then Recommended.
 - **Change detail**: Proposal, Specs, Design, Tasks, and Verify & Archive tabs with markdown rendering, task progress, and workflow controls.
@@ -147,7 +148,7 @@ Open Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`):
 ---
 <!-- Below: development/contributing only; above: user-facing (packaged as extension README) -->
 
-[![Version](https://img.shields.io/badge/version-0.2.5-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.0-blue)](CHANGELOG.md)
 [![Open VSX](https://img.shields.io/badge/Open%20VSX-available-green)](https://open-vsx.org/extension/randysss/openspec-workflow)
 
 ## 🏗️ Architecture
@@ -201,7 +202,7 @@ pnpm run watch      # Watch mode
 
 ### Publishing
 
-**0.2.5** is prepared in-repo (A+B track); **0.2.4** was the prior formal release. Registry publish (Open VSX / VS Code Marketplace) follows merge and tag — see **[docs/PUBLISHING.md](docs/PUBLISHING.md)** for publisher setup, tokens, and release steps.
+**0.3.0** is prepared in-repo; **0.2.5** is the current registry release. Registry publish (Open VSX / VS Code Marketplace) follows merge and tag after Randy confirms — see **[docs/PUBLISHING.md](docs/PUBLISHING.md)** for publisher setup, tokens, and release steps.
 
 ### Workset screenshots (GitHub only)
 
@@ -259,7 +260,7 @@ pnpm test              # Run unit tests (Vitest)
 
 ## 📊 Progress
 
-**Current**: v0.2.3 — P0 usability release (CLI recovery, smart launch defaults, task Next/Copy actions).
+**Current**: v0.3.0 — prepared in-repo (OpenSpec CLI 2.3.0 adaptation, public-page alignment, and Project-first multi-folder Workspace project switching). Not tagged or published.
 
 See [CHANGELOG.md](CHANGELOG.md) for release history. Historical MVP planning artifacts live under [openspec/changes/archive/2026-02-11-vscode-extension-mvp/](openspec/changes/archive/2026-02-11-vscode-extension-mvp/).
 
@@ -332,6 +333,6 @@ MIT — see [LICENSE](LICENSE)
 
 ***
 
-**Version**: 0.2.5  
-**Last Updated**: 2026-10  
-**Status**: 🟡 0.2.5 prepared in-repo; tag and registry publish are follow-up after merge
+**Version**: 0.3.0  
+**Last Updated**: 2026-12  
+**Status**: 🟡 0.3.0 prepared in-repo; screenshots pending re-shoot; tag and registry publish wait for Randy confirmation
