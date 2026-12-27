@@ -44,6 +44,7 @@ import {
   type ScopeLifecycleView,
 } from '../../shared/openspecLifecycle';
 import type { LifecycleActionsQueryResult } from '../../shared/openspecLifecycle';
+import { isOpenSpecVersionSupported } from '../../shared/openspecVersion';
 
 export interface ScopeInfo {
   id: string;
@@ -1325,18 +1326,38 @@ export class DataManager {
     });
   }
 
+  /**
+   * Lifecycle actions exist only on CLI >= 2.3.0. Older CLIs answer
+   * `unknown command 'lifecycle'`, which must not surface as a config error
+   * while the version gate already applies.
+   */
+  private async isLifecycleQuerySupported(cli: OpenSpecCliService): Promise<boolean> {
+    try {
+      const version = await cli.getVersion();
+      return isOpenSpecVersionSupported(version);
+    } catch {
+      return false;
+    }
+  }
+
   async getLifecyclePreviewForAction(
     action: string,
     scope?: OpenSpecScope,
   ): Promise<LifecycleActionsQueryResult> {
     const resolved = scope ?? this.resolveScope();
     const cli = this.getScopedServices(resolved).cli;
+    if (!(await this.isLifecycleQuerySupported(cli))) {
+      return { hooks: [] };
+    }
     return cli.getLifecycleForWorkflowAction(action, resolved);
   }
 
   async getScopeLifecycleView(scope?: OpenSpecScope): Promise<ScopeLifecycleView> {
     const resolved = scope ?? this.resolveScope();
     const cli = this.getScopedServices(resolved).cli;
+    if (!(await this.isLifecycleQuerySupported(cli))) {
+      return {};
+    }
     const full = await cli.getLifecycleActions(resolved);
     const lifecycleError = lifecycleFailureReason(full);
     const keys = ['propose', 'apply', 'verify', 'archive'] as const;
