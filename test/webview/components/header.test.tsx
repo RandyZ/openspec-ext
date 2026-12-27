@@ -228,6 +228,111 @@ describe('Project-first Header', () => {
     expect(html.indexOf('data-project-identity')).toBeLessThan(html.indexOf('Workset Projects'));
   });
 
+  it('keeps plain text for a single workspace candidate (AC-1)', () => {
+    const html = renderToStaticMarkup(
+      <Header
+        onRefresh={vi.fn()}
+        loading={false}
+        project={{ id: '/ws/a', label: 'Only Project', projectPath: '/ws/a' }}
+        workspaceProjects={[{ path: '/ws/a', label: 'Only Project' }]}
+        onSelectWorkspaceProject={vi.fn()}
+      />,
+    );
+
+    expect(html).not.toContain('data-project-workspace-select');
+    expect(html).toContain('Only Project');
+  });
+
+  it('renders a full-width workspace select for multiple candidates (AC-2)', () => {
+    const html = renderToStaticMarkup(
+      <Header
+        onRefresh={vi.fn()}
+        loading={false}
+        project={{ id: '/ws/a', label: 'Project A', projectPath: '/ws/a' }}
+        binding={{
+          projectId: '/ws/a',
+          commandCwd: '/ws/a',
+          rootPath: '/ws/a',
+          rootSource: 'nearest',
+        }}
+        workspaceProjects={[
+          { path: '/ws/a', label: 'Project A' },
+          { path: '/ws/b', label: 'Project B' },
+        ]}
+        onSelectWorkspaceProject={vi.fn()}
+      />,
+    );
+
+    expect(html).toContain('data-project-workspace-select');
+    expect(html).toContain('aria-label="Switch current project"');
+    expect(html).toContain('title="Project A — /ws/a"');
+    expect(html).toContain('w-full min-w-0 truncate');
+    expect(html).toContain('--vscode-dropdown-background');
+    expect(html).toContain('nearest: /ws/a');
+    expect(html).toContain('<option');
+    expect(html).toContain('Project B');
+  });
+
+  it('prepends a Workset-labelled current project when it is outside workspace candidates', () => {
+    const html = renderToStaticMarkup(
+      <Header
+        onRefresh={vi.fn()}
+        loading={false}
+        project={{ id: '/ext', label: 'Remote', projectPath: '/ext/remote' }}
+        workspaceProjects={[
+          { path: '/ws/a', label: 'Project A' },
+          { path: '/ws/b', label: 'Project B' },
+        ]}
+        onSelectWorkspaceProject={vi.fn()}
+      />,
+    );
+
+    expect(html.indexOf('Remote (Workset)')).toBeLessThan(html.indexOf('Project A'));
+  });
+
+  it('disables the select and shows switching copy while project-switch is in flight', () => {
+    const html = renderToStaticMarkup(
+      <Header
+        onRefresh={vi.fn()}
+        loading={true}
+        loadingReason="project-switch"
+        activity={{ kind: 'project-switch', targetProjectPath: '/ws/b' }}
+        project={{ id: '/ws/a', label: 'Project A', projectPath: '/ws/a' }}
+        workspaceProjects={[
+          { path: '/ws/a', label: 'Project A' },
+          { path: '/ws/b', label: 'Project B' },
+        ]}
+        onSelectWorkspaceProject={vi.fn()}
+      />,
+    );
+
+    expect(html).toMatch(/<select[^>]*disabled/);
+    expect(html).toContain('data-project-workspace-select');
+    expect(html).toContain('data-project-switching-status');
+    expect(html).toContain('Switching…');
+  });
+
+  it('translates workspace switch strings in zh-cn', () => {
+    setLocale('zh-cn');
+    const html = renderToStaticMarkup(
+      <Header
+        onRefresh={vi.fn()}
+        loading={true}
+        loadingReason="project-switch"
+        activity={{ kind: 'project-switch', targetProjectPath: '/ws/b' }}
+        project={{ id: '/ws/a', label: 'A', projectPath: '/ws/a' }}
+        workspaceProjects={[
+          { path: '/ws/a', label: 'A' },
+          { path: '/ws/b', label: 'B' },
+        ]}
+        onSelectWorkspaceProject={vi.fn()}
+      />,
+    );
+
+    expect(html).toContain('aria-label="切换当前项目"');
+    expect(html).toContain('切换中…');
+  });
+
   it('translates nav labels and keeps long copy in tooltips', () => {
     setLocale('zh-cn');
     const html = renderToStaticMarkup(

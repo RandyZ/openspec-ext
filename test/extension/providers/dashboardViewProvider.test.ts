@@ -15,6 +15,9 @@ import {
   workspaceHasOpenSpecRoot,
   workspaceHasOpenSpecRootSync,
 } from '@extension/services/openspecRootGate';
+import { getOpenSpecProjectRoots } from '@extension/utils/workspaceRoot';
+import { isPathInWorkspaceFolders } from '@extension/utils/workspaceFolders';
+import * as projectDataGateway from '@extension/services/projectDataGateway';
 
 const adapterFillChat = vi.hoisted(() => vi.fn());
 const launchWorkflowAgentCommand = vi.hoisted(() => vi.fn());
@@ -99,6 +102,15 @@ vi.mock('@extension/utils/logger', () => ({
     info: vi.fn(),
     warn: vi.fn(),
   },
+}));
+
+vi.mock('@extension/utils/workspaceRoot', () => ({
+  getOpenSpecProjectRoots: vi.fn(async () => []),
+  getOpenSpecWorkspaceRoot: vi.fn(),
+}));
+
+vi.mock('@extension/utils/workspaceFolders', () => ({
+  isPathInWorkspaceFolders: vi.fn(() => true),
 }));
 
 describe('DashboardViewProvider', () => {
@@ -825,6 +837,9 @@ describe('DashboardViewProvider', () => {
     vi.clearAllMocks();
     vi.mocked(workspaceHasOpenSpecRoot).mockResolvedValue(true);
     vi.mocked(workspaceHasOpenSpecRootSync).mockReturnValue(true);
+    vi.mocked(getOpenSpecProjectRoots).mockResolvedValue([]);
+    vi.mocked(isPathInWorkspaceFolders).mockReturnValue(true);
+    vi.mocked(fsPromises.realpath).mockImplementation(async (value: unknown) => value as string);
   });
 
   it('posts cached dashboard data before fresh initial refresh data', async () => {
@@ -1155,6 +1170,160 @@ describe('DashboardViewProvider', () => {
       view: 'sidebar',
       data: expect.objectContaining({ project: current.project, binding: current.binding }),
     }));
+  });
+
+  it('switches workspace OpenSpec projects, publishes candidates, and clears explicit store selection', async () => {
+    const createProjectContextSpy = vi.spyOn(projectDataGateway, 'createProjectContext')
+      .mockImplementation(async (label, projectPath) => ({
+        id: projectPath,
+        label,
+        projectPath,
+      }));
+    vi.useFakeTimers();
+    const projectA: ProjectContext = {
+      id: '/projects/a',
+      label: 'Project A',
+      projectPath: '/projects/a',
+    };
+    const projectB: ProjectContext = {
+      id: '/projects/b',
+      label: 'Project B',
+      projectPath: '/projects/b',
+    };
+    const bindingA: OpenSpecRootBinding = {
+      projectId: projectA.id,
+      commandCwd: projectA.projectPath,
+      rootPath: '/projects/a',
+      rootSource: 'nearest',
+    };
+    const bindingB: OpenSpecRootBinding = {
+      projectId: projectB.id,
+      commandCwd: projectB.projectPath,
+      rootPath: '/projects/b',
+      rootSource: 'nearest',
+    };
+    const workspaceRoots = [
+      { path: projectA.projectPath, label: projectA.label },
+      { path: projectB.projectPath, label: projectB.label },
+    ];
+    vi.mocked(getOpenSpecProjectRoots).mockResolvedValue(workspaceRoots);
+
+    const gateway = {
+      loadProjectSidebarData: vi.fn(async (project: ProjectContext, storeId?: string) => ({
+        project,
+        binding: storeId
+          ? {
+            ...bindingA,
+            storeId,
+            rootPath: '/stores/team',
+            rootSource: 'store' as const,
+          }
+          : (project.id === projectA.id ? bindingA : bindingB),
+        explicitStoreSelector: storeId !== undefined,
+        changes: [makeProjectChange(project.id === projectA.id ? 'change-a' : 'change-b')],
+        archivedChanges: [],
+        projectSpecs: [],
+        referencedStoreSpecs: [],
+      })),
+      resolveBinding: vi.fn(async (project: ProjectContext, storeId?: string) => (
+        storeId
+          ? { ...bindingA, storeId, rootPath: '/stores/team', rootSource: 'store' as const }
+          : (project.id === projectA.id ? bindingA : bindingB)
+      )),
+    };
+    const setWatchedProjectRoot = vi.fn();
+    const dataManager = makeDataManager({ setWatchedProjectRoot });
+    const postMessage = vi.fn();
+    const webview = makeWebview(postMessage);
+    const provider = makeProjectProvider(dataManager, gateway, { project: projectA, binding: bindingA });
+
+    (provider as any).explicitProjectStoreId = 'team-store';
+
+    provider.resolveWebviewView(makeWebviewView(webview) as any, {} as any, {} as any);
+    await vi.runAllTimersAsync();
+    const handler = vi.mocked(webview.onDidReceiveMessage).mock.calls[0]?.[0];
+
+    expect(
+      postMessage.mock.calls.some(([message]) => (
+        message.type === 'setContext'
+        && message.view === 'sidebar'
+        && message.data?.workspaceProjects?.length === workspaceRoots.length
+      )),
+    ).toBe(true);
+
+    postMessage.mockClear();
+    await handler?.({ type: 'selectWorkspaceProject', projectPath: '/forged/path' });
+    expect(setWatchedProjectRoot).not.toHaveBeenCalled();
+
+    await handler?.({ type: 'selectWorkspaceProject', projectPath: projectB.projectPath });
+    await vi.runAllTimersAsync();
+    expect((provider as any).explicitProjectStoreId).toBeUndefined();
+    expect(setWatchedProjectRoot).toHaveBeenCalledWith(projectB.projectPath);
+    const switchedSidebar = postMessage.mock.calls
+      .map(([message]) => message)
+      .filter((message) => message.type === 'setContext' && message.view === 'sidebar')
+      .at(-1);
+    expect(switchedSidebar?.data).toEqual(expect.objectContaining({
+      project: projectB,
+      binding: bindingB,
+      changes: [makeProjectChange('change-b')],
+      workspaceProjects: workspaceRoots,
+    }));
+    createProjectContextSpy.mockRestore();
+  });
+
+  it('rebinds and notifies when the current workspace project folder is removed', async () => {
+    const createProjectContextSpy = vi.spyOn(projectDataGateway, 'createProjectContext')
+      .mockImplementation(async (label, projectPath) => ({
+        id: projectPath,
+        label,
+        projectPath,
+      }));
+    vi.useFakeTimers();
+    const projectA: ProjectContext = {
+      id: '/projects/a',
+      label: 'Project A',
+      projectPath: '/projects/a',
+    };
+    const projectB: ProjectContext = {
+      id: '/projects/b',
+      label: 'Project B',
+      projectPath: '/projects/b',
+    };
+    const bindingB: OpenSpecRootBinding = {
+      projectId: projectB.id,
+      commandCwd: projectB.projectPath,
+      rootPath: '/projects/b',
+      rootSource: 'nearest',
+    };
+    const workspaceRoots = [
+      { path: projectA.projectPath, label: projectA.label },
+      { path: projectB.projectPath, label: projectB.label },
+    ];
+    vi.mocked(getOpenSpecProjectRoots).mockResolvedValue([workspaceRoots[0]]);
+
+    const gateway = {
+      loadProjectSidebarData: vi.fn(async (project: ProjectContext) => ({
+        project,
+        binding: bindingB,
+        changes: [makeProjectChange('change-b')],
+        archivedChanges: [],
+        projectSpecs: [],
+        referencedStoreSpecs: [],
+      })),
+      resolveBinding: vi.fn().mockResolvedValue(bindingB),
+    };
+    const provider = makeProjectProvider(makeDataManager(), gateway, { project: projectB, binding: bindingB });
+    vi.mocked(isPathInWorkspaceFolders).mockReturnValue(false);
+
+    await provider.syncProjectContextAfterWorkspaceChange();
+
+    expect(vscode.window.showInformationMessage).toHaveBeenCalled();
+    expect((provider as any).projectContext).toEqual(expect.objectContaining({
+      projectPath: projectA.projectPath,
+    }));
+    expect((provider as any).explicitProjectStoreId).toBeUndefined();
+    createProjectContextSpy.mockRestore();
   });
 
   it('activates an explicitly selected Workset Store only after full validation', async () => {
@@ -3689,6 +3858,10 @@ describe('DashboardViewProvider', () => {
       gateway,
       cacheService,
     ) as DashboardViewProvider;
+  (provider as any).workspaceProjectCandidates = [{
+    path: fixture.project.projectPath,
+    label: fixture.project.label,
+  }];
     const webview = makeWebview(postMessage);
 
     provider.resolveWebviewView(makeWebviewView(webview) as any, {} as any, {} as any);
@@ -3735,6 +3908,10 @@ describe('DashboardViewProvider', () => {
     };
     const postMessage = vi.fn();
     const provider = makeProjectProvider(makeDataManager(), gateway, fixtureA);
+    (provider as any).workspaceProjectCandidates = [{
+      path: fixtureA.project.projectPath,
+      label: fixtureA.project.label,
+    }];
     provider.resolveWebviewView(makeWebviewView(makeWebview(postMessage)) as any, {} as any, {} as any);
     await vi.runAllTimersAsync();
 
@@ -3799,6 +3976,10 @@ describe('DashboardViewProvider', () => {
     const postMessage = vi.fn();
     const webview = makeWebview(postMessage);
     const provider = makeProjectProvider(dataManager, gateway, fixture);
+    (provider as any).workspaceProjectCandidates = [{
+      path: fixture.project.projectPath,
+      label: fixture.project.label,
+    }];
 
     provider.resolveWebviewView(makeWebviewView(webview) as any, {} as any, {} as any);
     await vi.runAllTimersAsync();

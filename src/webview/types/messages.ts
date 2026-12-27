@@ -38,6 +38,7 @@ export type LoadingReason =
   | 'initial'
   | 'refresh'
   | 'scope-switch'
+  | 'project-switch'
   | 'store-register'
   | 'store-setup'
   | 'background-refresh';
@@ -48,6 +49,7 @@ export type WebviewMessage =
   | { type: 'webviewReady' }
   | { type: 'getProjectSidebarData' }
   | { type: 'selectWorksetProject'; worksetName: string; memberPath: string }
+  | { type: 'selectWorkspaceProject'; projectPath: string }
   | { type: 'selectCurrentProject' }
   | { type: 'openProjectDashboard' }
   | { type: 'openChangesExplorer'; project: ProjectContext; binding: OpenSpecRootBinding }
@@ -486,6 +488,11 @@ export const sendMessage = {
 
   selectCurrentProject: (): WebviewMessage => ({
     type: 'selectCurrentProject',
+  }),
+
+  selectWorkspaceProject: (projectPath: string): WebviewMessage => ({
+    type: 'selectWorkspaceProject',
+    projectPath,
   }),
 
   openProjectDashboard: (): WebviewMessage => ({

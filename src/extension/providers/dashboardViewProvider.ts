@@ -35,9 +35,10 @@ import {
   workspaceHasOpenSpecRoot,
   workspaceHasOpenSpecRootSync,
 } from '../services/openspecRootGate';
-import { getOpenSpecProjectRoots } from '../utils/workspaceRoot';
+import { getOpenSpecProjectRoots, type OpenSpecProjectRoot } from '../utils/workspaceRoot';
 import { createProjectContext } from '../services/projectDataGateway';
 import { isPathInWorkspaceFolders } from '../utils/workspaceFolders';
+import { pathsEqualForWorkspace } from '../utils/workspacePathCompare';
 import { registerWorkflowReceiptWebview } from '../services/workflowWebviewRegistry';
 
 type ProjectPageCache = Pick<OpenSpecCacheService, 'readProjectPage' | 'writeProjectPage'>;
@@ -93,6 +94,7 @@ export class DashboardViewProvider implements vscode.WebviewViewProvider {
   private worksetCreateInFlight = false;
   private readonly agentUnavailableWebviews = new WeakSet<vscode.Webview>();
   private readonly projectSidebarAutoRetried = new WeakSet<vscode.Webview>();
+  private workspaceProjectCandidates: OpenSpecProjectRoot[] = [];
 
   constructor(
     private dataManager: DataManager,
@@ -256,42 +258,70 @@ export class DashboardViewProvider implements vscode.WebviewViewProvider {
   public async syncProjectContextAfterWorkspaceChange(): Promise<void> {
     if (!this.isProjectFirst() || !this.projectContext || !this.projectDataGateway) return;
 
-    const binding = this.currentProjectBinding;
-    if (binding && isPathInWorkspaceFolders(binding.rootPath)) {
-      const webviews = [this._view?.webview, this.dashboardPanel?.webview].filter(
-        (webview): webview is vscode.Webview => webview != null,
-      );
-      for (const webview of webviews) {
-        void this.reloadProjectSidebarData(
-          webview,
-          webview === this.dashboardPanel?.webview ? 'dashboard' : 'sidebar',
-        );
-      }
-      return;
-    }
-
-    logger.warn(
-      'OpenSpec project binding is outside current workspace folders; re-resolving project context',
-    );
-    const roots = await getOpenSpecProjectRoots();
-    if (roots.length === 0) {
+    const candidates = await this.refreshWorkspaceProjectCandidates();
+    if (candidates.length === 0) {
       await this.syncOpenSpecRootAvailability();
       return;
     }
 
-    const nextRoot = roots[0];
-    this.projectContext = await createProjectContext(nextRoot.label, nextRoot.path);
-    this.cachedProjectSidebarData = undefined;
-    this.currentProjectBinding = undefined;
-    this.projectRequestGeneration += 1;
+    const currentProject = this.projectContext;
+    const currentInCandidates = candidates.some((candidate) => (
+      pathsEqualForWorkspace(candidate.path, currentProject.projectPath)
+    ));
+    const currentFolderStillOpen = isPathInWorkspaceFolders(currentProject.projectPath);
+    const binding = this.currentProjectBinding;
+    const bindingInWorkspace = binding ? isPathInWorkspaceFolders(binding.rootPath) : true;
+
+    let rebound = false;
+    if (!currentInCandidates && !currentFolderStillOpen) {
+      logger.warn(
+        'Current OpenSpec project folder was removed from the workspace; rebinding to the next candidate',
+      );
+      const nextRoot = candidates[0];
+      this.projectContext = await createProjectContext(nextRoot.label, nextRoot.path);
+      this.cachedProjectSidebarData = undefined;
+      this.currentProjectBinding = undefined;
+      this.explicitProjectStoreId = undefined;
+      this.projectRequestGeneration += 1;
+      rebound = true;
+    } else if (binding && !bindingInWorkspace) {
+      logger.warn(
+        'OpenSpec project binding is outside current workspace folders; re-resolving project context',
+      );
+      if (!currentInCandidates) {
+        const nextRoot = candidates[0];
+        this.projectContext = await createProjectContext(nextRoot.label, nextRoot.path);
+        this.cachedProjectSidebarData = undefined;
+        this.currentProjectBinding = undefined;
+        this.explicitProjectStoreId = undefined;
+        this.projectRequestGeneration += 1;
+        rebound = true;
+      }
+    }
 
     const webviews = [this._view?.webview, this.dashboardPanel?.webview].filter(
       (webview): webview is vscode.Webview => webview != null,
     );
     for (const webview of webviews) {
-      void this.reloadProjectSidebarData(webview, webview === this.dashboardPanel?.webview ? 'dashboard' : 'sidebar');
+      void this.reloadProjectSidebarData(
+        webview,
+        webview === this.dashboardPanel?.webview ? 'dashboard' : 'sidebar',
+      );
     }
-    void vscode.window.showInformationMessage(t('workflow.workspaceRebound'));
+    if (rebound) {
+      void vscode.window.showInformationMessage(t('workflow.workspaceRebound'));
+    }
+  }
+
+  private async refreshWorkspaceProjectCandidates(): Promise<OpenSpecProjectRoot[]> {
+    this.workspaceProjectCandidates = await getOpenSpecProjectRoots();
+    return this.workspaceProjectCandidates;
+  }
+
+  private findWorkspaceProjectCandidate(projectPath: string): OpenSpecProjectRoot | undefined {
+    return this.workspaceProjectCandidates.find((candidate) => (
+      pathsEqualForWorkspace(candidate.path, projectPath)
+    ));
   }
 
   /** Reconcile sidebar HTML when workspace folders change without window reload. */
@@ -590,6 +620,9 @@ export class DashboardViewProvider implements vscode.WebviewViewProvider {
     options: ProjectReloadOptions | undefined,
   ): Promise<ProjectReloadOutcome> {
     if (!this.projectContext || !this.projectDataGateway) return 'failed';
+    const workspaceProjects = this.workspaceProjectCandidates.length > 0
+      ? this.workspaceProjectCandidates
+      : await this.refreshWorkspaceProjectCandidates();
     const generation = ++this.projectRequestGeneration;
     // Capture the selector at request time; a selection-driven reload may
     // override it, including forcing a selector-free load.
@@ -651,6 +684,7 @@ export class DashboardViewProvider implements vscode.WebviewViewProvider {
       const data: ProjectSidebarData = {
         project: result.project,
         binding: result.binding,
+        workspaceProjects,
         // Authoritative explicit-selector fact from the Gateway; the fallback
         // covers legacy gateway shapes that only receive the selector argument.
         explicitStoreSelector: result.explicitStoreSelector ?? requestedStoreId !== undefined,
@@ -990,6 +1024,10 @@ export class DashboardViewProvider implements vscode.WebviewViewProvider {
     const explorerContextConsumed = message.type === 'getProjectSidebarData'
       && this.postPendingExplorerContext(webview);
 
+    if (message.type === 'selectWorkspaceProject' && this.isProjectFirst()) {
+      await this.selectWorkspaceProject(message.projectPath, webview);
+      return;
+    }
     if (message.type === 'selectWorksetProject' && this.isProjectFirst()) {
       await this.selectWorksetProject(message.worksetName, message.memberPath, webview);
       return;
@@ -1291,6 +1329,53 @@ export class DashboardViewProvider implements vscode.WebviewViewProvider {
       });
     } catch (error) {
       logger.error('Failed to open Changes Explorer', error as Error);
+    }
+  }
+
+  private async selectWorkspaceProject(
+    projectPath: unknown,
+    targetWebview: vscode.Webview,
+  ): Promise<void> {
+    if (!this.projectContext || !this.projectDataGateway || typeof projectPath !== 'string') return;
+    await this.refreshWorkspaceProjectCandidates();
+    const candidate = this.findWorkspaceProjectCandidate(projectPath);
+    if (!candidate) {
+      logger.warn('Rejected workspace project selection: path is not an OpenSpec workspace candidate');
+      return;
+    }
+    if (pathsEqualForWorkspace(candidate.path, this.projectContext.projectPath)) return;
+
+    const selectionGeneration = this.projectRequestGeneration;
+    try {
+      const nextProject = await createProjectContext(candidate.label, candidate.path);
+      if (selectionGeneration !== this.projectRequestGeneration) {
+        logger.warn('Discarded superseded workspace project selection');
+        return;
+      }
+      const nextBinding = await this.projectDataGateway.resolveBinding(nextProject, undefined);
+      if (selectionGeneration !== this.projectRequestGeneration) {
+        logger.warn('Discarded superseded workspace project selection');
+        return;
+      }
+      if (
+        nextBinding.projectId !== nextProject.id
+        || nextBinding.commandCwd !== nextProject.projectPath
+      ) {
+        return;
+      }
+
+      this.explicitProjectStoreId = undefined;
+      this.dataManager.setWatchedProjectRoot?.(
+        nextBinding.storeId !== undefined ? nextBinding.rootPath : nextProject.projectPath,
+      );
+      this.projectContext = nextProject;
+      this.currentProjectBinding = nextBinding;
+      this.cachedProjectSidebarData = undefined;
+      await this.reloadProjectSidebarData(targetWebview, 'sidebar', true, {
+        requestedStoreId: undefined,
+      });
+    } catch (error) {
+      logger.warn('Rejected workspace project selection', error as Error);
     }
   }
 

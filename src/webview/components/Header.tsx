@@ -6,6 +6,12 @@ import type {
   OpenSpecScopeView,
   ProjectContext,
 } from '../types/messages';
+import type { WorkspaceProjectCandidate } from '../../shared/workspaceProjectSelector';
+import {
+  buildWorkspaceProjectSelectOptions,
+  formatWorkspaceProjectSelectTitle,
+  shouldShowWorkspaceProjectSelector,
+} from '../../shared/workspaceProjectSelector';
 import type { DashboardActivity } from '../context/AppContext';
 import { formatOpenSpecRootLabel } from '../utils/scopeLabels';
 
@@ -34,6 +40,8 @@ export interface HeaderProps {
   /** Host capability fact; `false` explains the disabled tab with the upgrade copy. */
   worksetsCapabilityAvailable?: boolean;
   activeProjectTab?: 'changes' | 'specs' | 'worksets';
+  workspaceProjects?: readonly WorkspaceProjectCandidate[];
+  onSelectWorkspaceProject?: (projectPath: string) => void;
 }
 
 const navListBorderColor = 'var(--vscode-sideBarSectionHeader-border, var(--vscode-panel-border))';
@@ -73,6 +81,8 @@ export const Header: React.FC<HeaderProps> = ({
   specsCount = 0,
   worksetsCapabilityAvailable,
   activeProjectTab,
+  workspaceProjects = [],
+  onSelectWorkspaceProject,
 }) => {
   const showSelector = scope && scopes.length > 1 && onSelectScope;
   const projectScopes = scopes.filter((s) => s.source === 'local' || s.source === 'declared');
@@ -109,6 +119,18 @@ export const Header: React.FC<HeaderProps> = ({
     loadingReason === 'store-register' ||
     loadingReason === 'store-setup' ||
     (loading && !activity && !loadingReason);
+  const projectSwitching =
+    activity?.kind === 'project-switch' ||
+    loadingReason === 'project-switch';
+  const showWorkspaceProjectSelector = Boolean(
+    project
+    && onSelectWorkspaceProject
+    && shouldShowWorkspaceProjectSelector(workspaceProjects, project.projectPath),
+  );
+  const workspaceSelectOptions = project && showWorkspaceProjectSelector
+    ? buildWorkspaceProjectSelectOptions(workspaceProjects, project)
+    : [];
+  const selectedWorkspacePath = project?.projectPath ?? '';
 
   return (
     <div className="mb-4 pb-3 border-b" style={{
@@ -154,15 +176,60 @@ export const Header: React.FC<HeaderProps> = ({
             className="min-w-0 space-y-1"
             aria-label={t('projectSidebar.currentProject')}
             data-project-identity
-            title={project.projectPath}
           >
-            <div
-              className="text-[10px] font-semibold uppercase tracking-wide"
-              style={{ color: 'var(--vscode-descriptionForeground)' }}
-            >
-              {t('projectSidebar.currentProject')}
+            <div className="flex min-w-0 items-center gap-2">
+              <div
+                className="min-w-0 flex-1 text-[10px] font-semibold uppercase tracking-wide truncate"
+                style={{ color: 'var(--vscode-descriptionForeground)' }}
+              >
+                {t('projectSidebar.currentProject')}
+              </div>
+              {projectSwitching ? (
+                <span
+                  className="shrink-0 text-[10px] leading-none"
+                  style={{ color: 'var(--vscode-descriptionForeground)' }}
+                  data-project-switching-status
+                >
+                  {t('projectSidebar.switchingProject')}
+                </span>
+              ) : null}
             </div>
-            <div className="min-w-0 text-sm font-semibold truncate">{project.label}</div>
+            {showWorkspaceProjectSelector ? (
+              <select
+                disabled={projectSwitching}
+                value={selectedWorkspacePath}
+                onChange={(event) => onSelectWorkspaceProject?.(event.currentTarget.value)}
+                aria-label={t('projectSidebar.switchCurrentProject')}
+                title={formatWorkspaceProjectSelectTitle(project.label, project.projectPath)}
+                data-project-workspace-select
+                className="w-full min-w-0 truncate rounded border px-2 py-1 text-sm font-semibold"
+                style={{
+                  borderColor: 'var(--vscode-dropdown-border)',
+                  background: 'var(--vscode-dropdown-background)',
+                  color: 'var(--vscode-dropdown-foreground)',
+                  outlineColor: 'var(--vscode-focusBorder)',
+                  opacity: projectSwitching ? 0.6 : 1,
+                  cursor: projectSwitching ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {workspaceSelectOptions.map((option) => (
+                  <option
+                    key={option.path}
+                    value={option.path}
+                    title={formatWorkspaceProjectSelectTitle(option.label, option.path)}
+                  >
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <div
+                className="min-w-0 text-sm font-semibold truncate"
+                title={project.projectPath}
+              >
+                {project.label}
+              </div>
+            )}
             {binding && (
               <div
                 className="min-w-0 text-xs truncate"

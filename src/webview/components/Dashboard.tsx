@@ -247,6 +247,16 @@ export function createScopeSelectHandler(
   };
 }
 
+export function createWorkspaceProjectSelectHandler(
+  dispatch: DashboardDispatch,
+  postMessage: DashboardPostMessage,
+) {
+  return (projectPath: string) => {
+    dispatch({ type: 'START_PROJECT_SWITCH', projectPath });
+    postMessage(sendMessage.selectWorkspaceProject(projectPath));
+  };
+}
+
 export function createStoreRegisterHandler(
   dispatch: DashboardDispatch,
   postMessage: DashboardPostMessage,
@@ -522,6 +532,11 @@ export const Dashboard: React.FC = () => {
     [dispatch, postMessage],
   );
 
+  const handleSelectWorkspaceProject = useCallback(
+    createWorkspaceProjectSelectHandler(dispatch, postMessage),
+    [dispatch, postMessage],
+  );
+
   const handleRegisterStore = useCallback(
     createStoreRegisterHandler(dispatch, postMessage),
     [dispatch, postMessage],
@@ -744,6 +759,10 @@ export const Dashboard: React.FC = () => {
             : undefined}
           onOpenWorksets={projectSidebar && getWorksetsTabAvailable(projectSidebar)
             ? () => selectProjectFirstTab(setProjectFirstTab, 'worksets')
+            : undefined}
+          workspaceProjects={projectSidebar?.workspaceProjects}
+          onSelectWorkspaceProject={projectSidebar?.workspaceProjects
+            ? handleSelectWorkspaceProject
             : undefined}
         />
 

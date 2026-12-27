@@ -340,6 +340,8 @@
   "dashboard.searchNoResults": "No matching changes.",
   "dashboard.proposalWhy": "Proposal Why",
   "projectSidebar.currentProject": "Current Project",
+  "projectSidebar.switchCurrentProject": "Switch current project",
+  "projectSidebar.switchingProject": "Switching…",
   "projectSidebar.navigationLabel": "Project navigation",
   "projectSidebar.rootContextLabel": "OpenSpec root context",
   "projectSidebar.project": "Project",
