@@ -616,6 +616,7 @@ export class DataManager {
     const artifactChanges = new Map<string, Set<string>>();
     const tasksPatchedChanges = new Set<string>();
     const scope = this.resolveScopeForRoot(this.watchedProjectRoot);
+    const watcherContentAccess = this.getScopedServices(scope).contentAccess;
 
     for (const e of events) {
       const relative = path.relative(this.watchedProjectRoot, e.uri.fsPath).replace(/\\/g, '/');
@@ -627,7 +628,7 @@ export class DataManager {
         : draftTasksMatch ? draftTasksMatch[1] : null;
       if (tasksChangeName) {
         tasksPatchedChanges.add(tasksChangeName);
-        this.contentAccess.autoCompleteParents(tasksChangeName).catch((err) =>
+        watcherContentAccess.autoCompleteParents(tasksChangeName).catch((err) =>
           logger.warn('autoCompleteParents after tasks.md change', err as Error)
         );
         try {

@@ -509,6 +509,63 @@ describe('DataManager dashboard data loading', () => {
     );
   });
 
+  it('autoCompleteParents after tasks.md uses the watched declared project root, not activation root', async () => {
+    const alphaRoot = '/workspace/proj-alpha';
+    const betaRoot = '/workspace/proj-beta';
+    const manager = new DataManager(alphaRoot);
+    const alphaAccess = { autoCompleteParents: vi.fn().mockResolvedValue(undefined) };
+    const betaAccess = { autoCompleteParents: vi.fn().mockResolvedValue(undefined) };
+    const alphaScope = {
+      id: 'declared:alpha',
+      label: 'proj-alpha',
+      rootPath: alphaRoot,
+      source: 'declared' as const,
+    };
+    const betaScope = {
+      id: 'declared:beta',
+      label: 'proj-beta',
+      rootPath: betaRoot,
+      source: 'declared' as const,
+    };
+
+    Object.assign(manager as any, {
+      watchedProjectRoot: betaRoot,
+      contentAccess: alphaAccess,
+      scopedContentAccess: new Map([[betaScope.id, betaAccess]]),
+      scopeManager: {
+        getScopeOptions: () => [alphaScope, betaScope],
+        getSelectedScope: () => alphaScope,
+      },
+      cachedData: {
+        changes: [{ name: 'shared-change', completedTasks: 0, totalTasks: 3, status: 'draft' }],
+        archivedChanges: [],
+        changeStatusCounts: {
+          all: 1,
+          planning: 1,
+          readyToApply: 0,
+          applying: 0,
+          readyToVerify: 0,
+          archived: 0,
+          needsAttention: 0,
+        },
+      },
+    });
+    vi.spyOn(manager as any, 'publishTaskProgressFromFile').mockResolvedValue(undefined);
+
+    await (manager as any).handleFileWatcherEvents([{
+      type: 'change',
+      uri: { fsPath: `${betaRoot}/openspec/changes/shared-change/tasks.md` },
+      timestamp: Date.now(),
+    }]);
+
+    expect(betaAccess.autoCompleteParents).toHaveBeenCalledWith('shared-change');
+    expect(alphaAccess.autoCompleteParents).not.toHaveBeenCalled();
+    expect((manager as any).publishTaskProgressFromFile).toHaveBeenCalledWith(
+      'shared-change',
+      betaScope,
+    );
+  });
+
   it('refreshes when tasks.md is created for a change that is not cached yet', async () => {
     const manager = new DataManager('/tmp');
     Object.assign(manager as any, {
