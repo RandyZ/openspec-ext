@@ -17,7 +17,7 @@ import { buildWorkflowLaunchPayload } from '../../shared/workflowCommand';
 import type { WorkflowAction } from '../../shared/workflowCommand';
 import { getWorkflowLaunchConfigViewForUi } from '../services/workflowLaunchConfig';
 import { launchWorkflowAgentCommand } from '../services/workflowAgentLaunch';
-import { assertWorkflowLaunchAllowed } from '../services/workflowLaunchGuards';
+import { assertWorkflowLaunchAllowed, notifyWorkflowLaunchBlocked } from '../services/workflowLaunchGuards';
 import { postExecutorLaunchPresentationFromHost } from '../services/executorLaunchPresentation';
 import {
   InteractiveAgentTerminalManager,
@@ -419,7 +419,7 @@ export async function handleWebviewMessage(
         lifecycleError: lifecycleFailureReason(lifecycle),
       });
       if (!guard.ok) {
-        void vscode.window.showWarningMessage(guard.userMessage);
+        notifyWorkflowLaunchBlocked(guard);
         break;
       }
       const name = await vscode.window.showInputBox({

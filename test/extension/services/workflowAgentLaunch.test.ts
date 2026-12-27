@@ -78,6 +78,19 @@ describe('launchWorkflowAgentCommand', () => {
     expect(result.target).toBe('agentPanel');
   });
 
+  it('prefills openspec router without auto-submit in readOnly mode', async () => {
+    await launchWorkflowAgentCommand({
+      action: 'openspec',
+      changeName: '',
+      workspaceRoot: '/workspace',
+    });
+
+    expect(launchAgentPanelPrompt).toHaveBeenCalledWith({
+      text: '/openspec',
+      autoSubmit: false,
+    });
+  });
+
   it('does not auto-submit apply actions in readOnly mode', async () => {
     await launchWorkflowAgentCommand({
       action: 'apply',

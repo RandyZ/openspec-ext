@@ -11,7 +11,7 @@ import {
   notifyWorkflowLaunchFailure,
 } from '../services/workflowAgentLaunch';
 import { isPathInWorkspaceFolders } from '../utils/workspaceFolders';
-import { assertWorkflowLaunchAllowed } from '../services/workflowLaunchGuards';
+import { assertWorkflowLaunchAllowed, notifyWorkflowLaunchBlocked } from '../services/workflowLaunchGuards';
 import { broadcastWorkflowActionReceipt } from '../services/workflowWebviewRegistry';
 import { lifecycleFailureReason } from '../../shared/openspecLifecycle';
 import type { OpenSpecScope } from '../services/openspecScope';
@@ -301,23 +301,18 @@ export async function processLaunchWorkflowAction(
       lifecycleError: lifecycleFailureReason(lifecycle),
     });
     if (!launchGuard.ok) {
+      notifyWorkflowLaunchBlocked(launchGuard);
       if (correlated) {
-        postLaunchValidationFailure(
-          webview,
-          {
-            requestId,
-            changeName,
-            bindingKey: receiptBindingKeyForPost,
-            action,
-            target: 'unknown',
-            status: 'failed',
-            message: launchGuard.userMessage,
-          },
-          launchGuard.logMessage,
-          launchGuard.userMessage,
-        );
-      } else {
-        void vscode.window.showWarningMessage(launchGuard.userMessage);
+        postWorkflowReceipt(webview, {
+          requestId,
+          changeName,
+          bindingKey: receiptBindingKeyForPost,
+          action,
+          target: 'unknown',
+          status: 'failed',
+          message: launchGuard.detailMessage ?? launchGuard.userMessage,
+          suppressPriorityAttention: true,
+        });
       }
       return;
     }

@@ -3,18 +3,29 @@ import * as path from 'path';
 import type { OpenSpecCliService } from './openspecCli';
 import type { OpenSpecScope } from './openspecScope';
 import type { OpenSpecWorkflowProfile } from '../../shared/workflowActionPolicy';
+import {
+  deriveSkillsSyncStateFromDryRun,
+  type SkillsScopeKind,
+  type SkillsSyncState,
+  type SkillsUpdateDryRunChange,
+} from '../../shared/skillsReadiness';
 
 export interface OpenSpecWorkflowReadiness {
   readonly planningRootKnown: boolean;
   readonly workflowProfile: OpenSpecWorkflowProfile;
-  readonly skillsScope: 'project' | 'global' | 'unknown';
+  readonly skillsScope: SkillsScopeKind;
+  readonly skillsSyncState: SkillsSyncState;
+  readonly skillsSyncDetail?: string;
   readonly cliVersion?: string;
   readonly cliVersionSupported: boolean;
 }
 
+const SKILLS_SYNC_CACHE_TTL_MS = 60_000;
+const skillsSyncCache = new Map<string, { at: number; syncState: SkillsSyncState; syncDetail?: string }>();
+
 export async function readProjectSkillsScope(
   rootPath: string,
-): Promise<'project' | 'global' | 'unknown'> {
+): Promise<SkillsScopeKind> {
   const configPath = path.join(rootPath, 'openspec', 'config.yaml');
   try {
     const raw = await fs.promises.readFile(configPath, 'utf8');
@@ -43,6 +54,60 @@ export async function readWorkflowProfileFromCli(
   }
 }
 
+async function readSkillsSyncFromCli(
+  cli: OpenSpecCliService,
+  planningRootPath: string,
+  cliVersionSupported: boolean,
+): Promise<Pick<OpenSpecWorkflowReadiness, 'skillsSyncState' | 'skillsSyncDetail'>> {
+  if (!cliVersionSupported) {
+    return {
+      skillsSyncState: 'skipped',
+      skillsSyncDetail: 'CLI below minimum — upgrade before checking skills sync',
+    };
+  }
+
+  const cacheKey = planningRootPath;
+  const cached = skillsSyncCache.get(cacheKey);
+  const now = Date.now();
+  if (cached && now - cached.at < SKILLS_SYNC_CACHE_TTL_MS) {
+    return { skillsSyncState: cached.syncState, skillsSyncDetail: cached.syncDetail };
+  }
+
+  try {
+    const payload = await cli.runJson(['update', '--dry-run', '--json']);
+    const changes = Array.isArray((payload as { changes?: unknown }).changes)
+      ? (payload as { changes: SkillsUpdateDryRunChange[] }).changes
+      : undefined;
+    const derived = deriveSkillsSyncStateFromDryRun(changes);
+    const mapped = {
+      skillsSyncState: derived.syncState,
+      skillsSyncDetail: derived.syncDetail,
+    };
+    skillsSyncCache.set(cacheKey, {
+      at: now,
+      syncState: mapped.skillsSyncState,
+      syncDetail: mapped.skillsSyncDetail,
+    });
+    return mapped;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    const mapped = {
+      skillsSyncState: 'unknown' as const,
+      skillsSyncDetail: `openspec update --dry-run failed: ${detail}`,
+    };
+    skillsSyncCache.set(cacheKey, {
+      at: now,
+      syncState: mapped.skillsSyncState,
+      syncDetail: mapped.skillsSyncDetail,
+    });
+    return mapped;
+  }
+}
+
+export function resetSkillsSyncCacheForTests(): void {
+  skillsSyncCache.clear();
+}
+
 export async function resolveOpenSpecWorkflowReadiness(
   cli: OpenSpecCliService,
   options: {
@@ -68,10 +133,19 @@ export async function resolveOpenSpecWorkflowReadiness(
     ? await readWorkflowProfileFromCli(cli)
     : 'unknown';
 
+  const skillsSync = options.hasPlanningConfig
+    ? await readSkillsSyncFromCli(cli, options.planningRootPath, cliVersionSupported)
+    : {
+      skillsSyncState: 'skipped' as const,
+      skillsSyncDetail: 'no openspec/config.yaml on planning root',
+    };
+
   return {
     planningRootKnown: options.hasPlanningConfig,
     workflowProfile,
     skillsScope,
+    skillsSyncState: skillsSync.skillsSyncState,
+    skillsSyncDetail: skillsSync.skillsSyncDetail,
     cliVersion,
     cliVersionSupported,
   };

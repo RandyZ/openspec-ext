@@ -7,7 +7,7 @@ import { t } from '../../i18n';
 import { confirmDirectArchive } from './archiveConfirm';
 import { formatBytes } from '../utils/formatBytes';
 import { launchWorkflowAgentCommand } from '../services/workflowAgentLaunch';
-import { assertWorkflowLaunchAllowed } from '../services/workflowLaunchGuards';
+import { assertWorkflowLaunchAllowed, notifyWorkflowLaunchBlocked } from '../services/workflowLaunchGuards';
 import { isPathInWorkspaceFolders } from '../utils/workspaceFolders';
 import { buildWorkflowCommand } from '../../shared/workflowCommand';
 import { lifecycleFailureReason } from '../../shared/openspecLifecycle';
@@ -216,7 +216,7 @@ export class CommandManager {
         lifecycleError: lifecycleFailureReason(lifecycle),
       });
       if (!guard.ok) {
-        void vscode.window.showWarningMessage(guard.userMessage);
+        notifyWorkflowLaunchBlocked(guard);
         return;
       }
 

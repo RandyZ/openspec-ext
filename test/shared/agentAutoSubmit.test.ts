@@ -18,4 +18,10 @@ describe('agentAutoSubmit', () => {
     expect(shouldAutoSubmitWorkflowAction('apply', 'readOnly')).toBe(false);
     expect(shouldAutoSubmitWorkflowAction('apply', 'always')).toBe(true);
   });
+
+  it('never auto-submits the openspec router command', () => {
+    expect(shouldAutoSubmitWorkflowAction('openspec', 'never')).toBe(false);
+    expect(shouldAutoSubmitWorkflowAction('openspec', 'readOnly')).toBe(false);
+    expect(shouldAutoSubmitWorkflowAction('openspec', 'always')).toBe(false);
+  });
 });
